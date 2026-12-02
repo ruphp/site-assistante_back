@@ -10,7 +10,7 @@ if ($one === null || $multi === null) {
     return;
 }
 $launch = static fn(int $id): array => ['/onboarding', 'sitewidget_onboarding' => $id, 'sitewidget_step' => 0];
-$this->registerCssFile('/css/onboarding-demo.css', ['depends' => [\app\Presentation\Yii\Asset\AppAsset::class]]);
+$this->registerCssFile('/css/onboarding-demo.css?v=2', ['depends' => [\app\Presentation\Yii\Asset\AppAsset::class]]);
 ?>
 <section id="live-demo" class="site-landing__section sw-demo">
     <div class="site-landing__inner">
@@ -22,16 +22,16 @@ $this->registerCssFile('/css/onboarding-demo.css', ['depends' => [\app\Presentat
                 <img src="/img/sitewidget-module-onboarding.svg" alt="" width="32" height="32">
                 <h3>На одной странице</h3>
                 <p>Четыре подсказки покажут, как объяснить элементы страницы и связать их в маршрут.</p>
-                <?= Html::a('Попробовать онбординг', $launch((int)$one), ['class' => 'site-landing__button site-landing__button--primary']) ?>
+                <?= Html::a('Пример одностраничного онбординга', $launch((int)$one), ['class' => 'site-landing__button site-landing__button--primary']) ?>
             </article>
             <article id="sw-demo-route">
                 <img src="/img/sitewidget-module-navigator.svg" alt="" width="32" height="32">
                 <h3>С переходом на другую страницу</h3>
                 <p>Начните на странице онбординга. Кнопка «Далее» откроет инструкции, и обучение продолжится.</p>
-                <?= Html::a($arrival ? 'Пройти маршрут сначала' : 'Пройти маршрут', $launch((int)$multi), ['class' => 'site-landing__button site-landing__button--ghost']) ?>
                 <?php if ($arrival): ?>
                     <p class="sw-demo__back"><?= Html::a('Перейти на страницу описания онбординга', ['/onboarding']) ?></p>
                 <?php endif; ?>
+                <?= Html::a('Пример многостраничного онбординга', $launch((int)$multi), ['class' => 'site-landing__button site-landing__button--primary']) ?>
             </article>
             <article>
                 <img src="/img/sitewidget-module-instructions.svg" alt="" width="32" height="32">

@@ -11,7 +11,9 @@ $this->title = 'Инструкции SiteWidget';
     <div class="uk-margin uk-flex uk-flex-wrap uk-grid-small" uk-grid>
         <div><?= Html::a('Подключение', '#connect', ['class' => 'uk-button uk-button-default']) ?></div>
         <div><?= Html::a('Android', '#android', ['class' => 'uk-button uk-button-default']) ?></div>
-        <div><?= Html::a('Telegram', '#telegram', ['class' => 'uk-button uk-button-default']) ?></div>
+        <?php if (\app\Modules\Support\Application\Bot\TelegramManagerBotService::enabled()): ?>
+            <div><?= Html::a('Telegram', '#telegram', ['class' => 'uk-button uk-button-default']) ?></div>
+        <?php endif; ?>
         <div><?= Html::a('Онлайн-поддержка', '#support', ['class' => 'uk-button uk-button-default']) ?></div>
     </div>
 
@@ -21,7 +23,7 @@ $this->title = 'Инструкции SiteWidget';
             Этот способ нужен, если для сайта нет готовой CMS-интеграции или вы хотите вставить код самостоятельно.
         </p>
         <ol>
-            <li>Откройте <?= Html::a('Мои проекты', ['/manager']) ?> и в карточке нужного проекта нажмите <strong>Параметры</strong>.</li>
+            <li>Откройте <?= Html::a('Мои проекты', ['/manager']) ?> и нажмите <strong>Открыть проект</strong>. Откроется раздел <strong>Подключение</strong>.</li>
             <li>Скопируйте код подключения с public key проекта.</li>
             <li>Разместите код на страницах сайта перед закрывающим тегом <code>&lt;/body&gt;</code> или <code>&lt;/head&gt;</code>.</li>
         </ol>
@@ -43,7 +45,7 @@ $this->title = 'Инструкции SiteWidget';
         </ul>
 
         <h3>Где взять public key</h3>
-        <p>Откройте <?= Html::a('Мои проекты', ['/manager']) ?>. Public key указан в карточке проекта и вверху формы подключения внутри раздела <strong>Параметры</strong>.</p>
+        <p>Откройте <?= Html::a('Мои проекты', ['/manager']) ?>. Откройте нужный проект. Публичный ключ (Public key) указан вверху раздела <strong>Подключение</strong>.</p>
 
         <h3>Обновление на динамических страницах</h3>
         <p>Если сайт подгружает блоки без перезагрузки страницы, вызовите обновление виджета:</p>
@@ -51,61 +53,20 @@ $this->title = 'Инструкции SiteWidget';
     </section>
 
     <section id="android" class="uk-card uk-card-default uk-card-body uk-margin">
-        <h2>Как установить Android-приложение</h2>
+        <h2>SiteWidget Менеджер в RuStore</h2>
         <p>
             Приложение нужно менеджеру, чтобы получать push-уведомления о новых обращениях и неотвеченных диалогах.
         </p>
         <p>
-            <?= Html::a('Скачать SiteWidget Менеджер APK', ['/sitewidgetmanager.apk'], [
+            <?= Html::a('Открыть в RuStore', 'https://www.rustore.ru/catalog/app/com.site_assistante_rnative', [
                 'class' => 'uk-button uk-button-primary',
-                'download' => true,
             ]) ?>
         </p>
 
-        <div class="uk-child-width-1-2@m uk-grid-match" uk-grid>
-            <div>
-                <div class="uk-card uk-card-muted uk-card-body">
-                    <h3>1. Скачайте APK</h3>
-                    <p>Откройте ссылку с телефона. Если Android предложит проверку приложения, запустите её.</p>
-                    <?= Html::img('/img/android-install/check.webp', [
-                        'alt' => 'Проверка приложения Android',
-                        'class' => 'uk-width-1-1',
-                    ]) ?>
-                </div>
-            </div>
-            <div>
-                <div class="uk-card uk-card-muted uk-card-body">
-                    <h3>2. Разрешите установку</h3>
-                    <p>Если установка из браузера отключена, Android попросит разрешить установку из неизвестного источника.</p>
-                    <?= Html::img('/img/android-install/checking.webp', [
-                        'alt' => 'Проверка Google Play Защиты',
-                        'class' => 'uk-width-1-1',
-                    ]) ?>
-                </div>
-            </div>
-            <div>
-                <div class="uk-card uk-card-muted uk-card-body">
-                    <h3>3. Войдите в аккаунт</h3>
-                    <p>Используйте email/пароль владельца или менеджера. После входа разрешите уведомления.</p>
-                    <?= Html::img('/img/android-install/safe.webp', [
-                        'alt' => 'Приложение безопасно',
-                        'class' => 'uk-width-1-1',
-                    ]) ?>
-                </div>
-            </div>
-            <div>
-                <div class="uk-card uk-card-muted uk-card-body">
-                    <h3>4. Работайте с диалогами</h3>
-                    <p>Открывайте новые обращения, отвечайте посетителям и следите за активным/пассивным режимом уведомлений.</p>
-                    <?= Html::img('/img/android-install/installed.webp', [
-                        'alt' => 'Приложение установлено',
-                        'class' => 'uk-width-1-1',
-                    ]) ?>
-                </div>
-            </div>
-        </div>
+        <?= $this->render('@app/src/Presentation/Http/View/shared/_androidInstall') ?>
     </section>
 
+    <?php if (\app\Modules\Support\Application\Bot\TelegramManagerBotService::enabled()): ?>
     <section id="telegram" class="uk-card uk-card-default uk-card-body uk-margin">
         <h2>Как подключить Telegram-бота</h2>
         <p>
@@ -130,6 +91,8 @@ $this->title = 'Инструкции SiteWidget';
             Telegram показывает только открытые диалоги. Архив и закрытые обращения смотрите в панели управления.
         </p>
     </section>
+
+    <?php endif; ?>
 
     <section id="support" class="uk-card uk-card-default uk-card-body uk-margin">
         <h2>Модуль онлайн-поддержки и быстрые кнопки</h2>

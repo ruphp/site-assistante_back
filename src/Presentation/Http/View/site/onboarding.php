@@ -153,8 +153,7 @@ $steps = [
                 <h2>Онбординг работает вместе с обратной связью</h2>
                 <p class="site-landing__section-lead">
                     Сначала виджет помогает посетителю разобраться самому. Если вопрос остался, он может
-                    сразу написать в онлайн-поддержку, а менеджер увидит обращение в панели, Android-приложении
-                    или Telegram-боте.
+                    сразу написать в онлайн-поддержку, а менеджер увидит обращение в панели управления или Android-приложении<?= \app\Modules\Support\Application\Bot\TelegramManagerBotService::enabled() ? ' или Telegram-боте' : '' ?>.
                 </p>
                 <?= Html::a('Подключить SiteWidget', ['/join'], ['class' => 'site-landing__button site-landing__button--primary']) ?>
             </div>

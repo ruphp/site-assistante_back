@@ -238,6 +238,7 @@ class PanelController extends AdminController
         return $this->render('view', [
             'user' => $user,
             'report' => $this->usageReport->clientReport($publicKey),
+            'signupPhone' => Yii::$container->get(\app\Application\User\OwnerRegistrationService::class)->phoneStatus($id),
         ]);
     }
 

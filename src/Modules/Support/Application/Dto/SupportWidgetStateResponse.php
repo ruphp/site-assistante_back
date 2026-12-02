@@ -4,6 +4,7 @@ namespace app\Modules\Support\Application\Dto;
 
 use app\Modules\Support\Domain\SupportPlanLimit;
 use app\Modules\Support\Domain\SupportSettings;
+use app\Modules\Support\Domain\SupportEntryPoint;
 
 final class SupportWidgetStateResponse
 {
@@ -14,6 +15,8 @@ final class SupportWidgetStateResponse
         public readonly int $usedMessages,
         public readonly int $usedOperatorRepliesToday = 0,
         public readonly array $entryPoints = [],
+        public readonly ?SupportEntryPoint $managerQuestion = null,
+        public readonly array $managerQuestions = [],
     ) {
     }
 
@@ -35,11 +38,17 @@ final class SupportWidgetStateResponse
             'work_schedule' => $this->settings->normalizedWorkSchedule(),
             'holiday_schedule' => $this->settings->holidaySchedule,
             'keep_widget_open_when_online' => $this->settings->keepWidgetOpenWhenOnline,
+            'auto_open_enabled' => $this->settings->keepWidgetOpenWhenOnline,
+            'auto_open_on_exit' => $this->settings->autoOpenOnExit,
             'auto_open_snooze_minutes' => $this->settings->autoOpenSnoozeMinutes,
             'visitor_form' => [
-                'ask_name' => $this->settings->askName,
-                'ask_email' => $this->settings->askEmail,
-                'ask_phone' => $this->settings->askPhone && $this->limit->canOperatorReply($this->usedOperatorRepliesToday),
+                'show_name' => $this->settings->requestsVisitorContact('name'),
+                'show_email' => $this->settings->requestsVisitorContact('email'),
+                'show_phone' => $this->settings->requestsVisitorContact('phone'),
+                'ask_name' => $this->settings->requestsVisitorContact('name') && $this->settings->askName,
+                'ask_email' => $this->settings->requestsVisitorContact('email') && $this->settings->askEmail,
+                'ask_phone' => $this->settings->requestsVisitorContact('phone') && $this->settings->askPhone
+                    && $this->limit->canOperatorReply($this->usedOperatorRepliesToday),
             ],
             'auto_reply' => $this->settings->autoReply,
             'polling_interval_seconds' => $this->settings->pollingIntervalSeconds,
@@ -62,6 +71,14 @@ final class SupportWidgetStateResponse
                 static fn($entryPoint): array => (new SupportEntryPointResponse($entryPoint))->toArray(),
                 $this->entryPoints,
             ),
+            'manager_question' => $this->managerQuestion === null ? null : [
+                'id' => $this->managerQuestion->id,
+                'text' => $this->managerQuestion->description,
+                'paths' => $this->managerQuestion->promptPaths,
+            ],
+            'manager_questions' => array_map(static fn(SupportEntryPoint $point): array => [
+                'id' => $point->id, 'text' => $point->description, 'paths' => $point->promptPaths,
+            ], $this->managerQuestions),
         ];
     }
 }

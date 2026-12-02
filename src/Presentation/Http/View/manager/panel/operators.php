@@ -2,6 +2,7 @@
 
 use app\Application\Panel\Dto\ManagerOperatorView;
 use app\Application\Panel\Dto\ClientProjectView;
+use app\Modules\Support\Application\Bot\TelegramManagerBotService;
 use app\Presentation\Http\Form\ManagerOperatorForm;
 use app\Presentation\Http\Form\ManagerOwnerContactForm;
 use app\Presentation\Http\View\Helper\RussianPlural;
@@ -17,20 +18,23 @@ use yii\helpers\Html;
  * @var ClientProjectView[] $projects
  */
 
-$this->title = 'Менеджеры';
+$this->title = 'Команда';
 $usedOperators = count($operators);
 $canAddOperator = $canCreateOperators && $usedOperators < $operatorLimit;
 $currentUserId = (int)Yii::$app->user->id;
+$telegramEnabled = TelegramManagerBotService::enabled();
 ?>
 
 <div class="uk-container uk-margin">
-    <h3>Менеджеры онлайн-поддержки</h3>
+    <h1 class="uk-h3">Команда</h1>
 
     <div class="uk-alert-primary" uk-alert>
         <p>
             Лимит тарифа: <?= Html::encode((string)$operatorLimit) ?> <?= Html::encode(RussianPlural::word($operatorLimit, 'менеджер', 'менеджера', 'менеджеров')) ?>.
             Первый менеджер - владелец аккаунта.
-            Telegram подключается по персональной ссылке менеджера.
+            <?php if ($telegramEnabled): ?>
+                Telegram подключается по персональной ссылке менеджера.
+            <?php endif; ?>
         </p>
     </div>
 
@@ -68,12 +72,14 @@ $currentUserId = (int)Yii::$app->user->id;
                         <?= Html::error($ownerForm, 'avatar', ['class' => 'uk-text-danger']) ?>
                     </div>
                 </div>
-                <div class="uk-width-1-3@s">
-                    <div class="uk-margin">
-                        <?= Html::activeLabel($ownerForm, 'telegram', ['class' => 'uk-form-label']) ?>
-                        <?= Html::activeTextInput($ownerForm, 'telegram', ['class' => 'uk-input']) ?>
+                <?php if ($telegramEnabled): ?>
+                    <div class="uk-width-1-3@s">
+                        <div class="uk-margin">
+                            <?= Html::activeLabel($ownerForm, 'telegram', ['class' => 'uk-form-label']) ?>
+                            <?= Html::activeTextInput($ownerForm, 'telegram', ['class' => 'uk-input']) ?>
+                        </div>
                     </div>
-                </div>
+                <?php endif; ?>
                 <div class="uk-width-1-3@s">
                     <div class="uk-margin">
                         <?= Html::activeLabel($ownerForm, 'maxContact', ['class' => 'uk-form-label']) ?>
@@ -119,27 +125,29 @@ $currentUserId = (int)Yii::$app->user->id;
                             <div class="uk-text-meta">Телефон</div>
                             <div><?= Html::encode($operator->phone !== '' ? $operator->phone : '-') ?></div>
                         </div>
-                        <div>
-                            <div class="uk-text-meta">Telegram</div>
-                            <div><?= Html::encode($operator->telegram !== '' ? $operator->telegram : '-') ?></div>
-                        </div>
+                        <?php if ($telegramEnabled): ?>
+                            <div>
+                                <div class="uk-text-meta">Telegram</div>
+                                <div><?= Html::encode($operator->telegram !== '' ? $operator->telegram : '-') ?></div>
+                            </div>
+                        <?php endif; ?>
                         <div>
                             <div class="uk-text-meta">MAX</div>
                             <div><?= Html::encode($operator->maxContact !== '' ? $operator->maxContact : '-') ?></div>
                         </div>
                     </div>
 
-                    <div class="uk-margin-small-top">
-                        <?php $telegramCode = $telegramCodes[$operator->id] ?? ''; ?>
-                        <?php if ($operator->id === $currentUserId && $telegramCode !== ''): ?>
+                    <?php $telegramCode = $telegramCodes[$operator->id] ?? ''; ?>
+                    <?php if ($telegramEnabled && $operator->id === $currentUserId && $telegramCode !== ''): ?>
+                        <div class="uk-margin-small-top">
                             <?= Html::a('Подключить Telegram', 'https://t.me/SiteWidgetBot?start=' . rawurlencode($telegramCode), [
                                 'class' => 'uk-button uk-button-default uk-button-small',
                                 'target' => '_blank',
                                 'rel' => 'noopener noreferrer',
                             ]) ?>
                             <div class="uk-text-meta">ссылка действует 30 минут</div>
-                        <?php endif; ?>
-                    </div>
+                        </div>
+                    <?php endif; ?>
 
                     <div class="uk-margin-small-top">
                         <div class="uk-text-meta">Доступ к проектам</div>
@@ -251,12 +259,14 @@ $currentUserId = (int)Yii::$app->user->id;
                                 <?= Html::error($form, 'avatar', ['class' => 'uk-text-danger']) ?>
                             </div>
                         </div>
-                        <div class="uk-width-1-3@s">
-                            <div class="uk-margin">
-                                <?= Html::activeLabel($form, 'telegram', ['class' => 'uk-form-label']) ?>
-                                <?= Html::activeTextInput($form, 'telegram', ['class' => 'uk-input']) ?>
+                        <?php if ($telegramEnabled): ?>
+                            <div class="uk-width-1-3@s">
+                                <div class="uk-margin">
+                                    <?= Html::activeLabel($form, 'telegram', ['class' => 'uk-form-label']) ?>
+                                    <?= Html::activeTextInput($form, 'telegram', ['class' => 'uk-input']) ?>
+                                </div>
                             </div>
-                        </div>
+                        <?php endif; ?>
                         <div class="uk-width-1-3@s">
                             <div class="uk-margin">
                                 <?= Html::activeLabel($form, 'maxContact', ['class' => 'uk-form-label']) ?>

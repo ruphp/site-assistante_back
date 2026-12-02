@@ -34,6 +34,7 @@ final class YiiSupportEntryPointRepository implements SupportEntryPointRepositor
     {
         return (int)SupportEntryPointRecord::find()
             ->where(['public_key' => $publicKey])
+            ->andWhere(['<>', 'response_type', SupportEntryPoint::RESPONSE_MANAGER_QUESTION])
             ->count();
     }
 
@@ -64,6 +65,7 @@ final class YiiSupportEntryPointRepository implements SupportEntryPointRepositor
         $record->priority = $entryPoint->priority;
         $record->enabled = $entryPoint->enabled ? 1 : 0;
         $record->sort_order = $entryPoint->sortOrder;
+        $record->prompt_paths = $entryPoint->promptPaths;
 
         return $record->save(false);
     }
@@ -87,6 +89,7 @@ final class YiiSupportEntryPointRepository implements SupportEntryPointRepositor
             enabled: (bool)$record->enabled,
             sortOrder: (int)$record->sort_order,
             instructionId: $record->instruction_id === null ? null : (int)$record->instruction_id,
+            promptPaths: is_array($record->prompt_paths) ? $record->prompt_paths : (json_decode((string)$record->prompt_paths, true) ?: []),
         );
     }
 

@@ -1,14 +1,24 @@
 <?php
 
 use yii\helpers\Html;
+use app\Modules\Support\Application\Bot\MaxManagerBotService;
+use app\Modules\Support\Application\Bot\TelegramManagerBotService;
+
+$telegramEnabled = TelegramManagerBotService::enabled();
+$maxPilotAvailable = MaxManagerBotService::enabled();
+$replyChannels = 'Android-приложения' . ($telegramEnabled ? ' или Telegram-бота' : '');
+$replyChannels .= $maxPilotAvailable ? ' или бота MAX' : '';
+$seoChannels = implode(', ', array_filter([
+    $telegramEnabled ? 'Telegram' : null,
+    $maxPilotAvailable ? 'MAX' : null,
+]));
 
 /* @var $this yii\web\View */
 
-$this->title = 'Инструкции SiteWidget';
-$this->registerMetaTag([
-        'name' => 'description',
-        'content' => 'Инструкции SiteWidget: подключение виджета, Android-приложение, Telegram-бот и CMS-модули.',
-]);
+$this->title = 'Как подключить онлайн-чат и уведомления | SiteWidget';
+$this->params['seoCanonical'] = '/support-setup';
+$this->params['seoDescription'] = 'Подключение онлайн-чата SiteWidget, установка Android-приложения из RuStore и уведомления'
+    . ($seoChannels !== '' ? ', ' . $seoChannels : '') . '.';
 ?>
 
 <main class="site-landing">
@@ -52,57 +62,29 @@ $this->registerMetaTag([
         <div class="site-landing__inner">
             <div class="site-landing__app-head">
                 <div>
-                <h2>Android-приложение для менеджера</h2>
+                <h2>SiteWidget Менеджер для Android</h2>
                 <p class="site-landing__section-lead">
                     Приложение показывает открытые диалоги, даёт отвечать посетителям и присылает push-уведомления о
                     новых и неотвеченных обращениях.
                 </p>
                 </div>
                 <div class="site-landing__actions">
-                    <?= Html::a('Скачать APK', ['/sitewidgetmanager.apk'], [
+                    <?= Html::a('Открыть в RuStore', 'https://www.rustore.ru/catalog/app/com.site_assistante_rnative', [
                             'class' => 'site-landing__button site-landing__button--primary',
-                            'download' => true,
                     ]) ?>
                 </div>
             </div>
 
-            <div class="site-landing__install-grid">
-                <article class="site-landing__install-card">
-                    <img src="/img/android-install/check.webp" alt="Рекомендуется проверка приложения">
-                    <div>
-                        <strong>01. Скачайте APK</strong>
-                        <p>Откройте ссылку на APK с телефона. Если Android предложит проверку, запустите её.</p>
-                    </div>
-                </article>
-                <article class="site-landing__install-card">
-                    <img src="/img/android-install/checking.webp" alt="Проверка приложения Google Play Защитой">
-                    <div>
-                        <strong>02. Дождитесь проверки</strong>
-                        <p>Проверка может занять немного времени. После неё Android покажет, можно ли установить приложение.</p>
-                    </div>
-                </article>
-                <article class="site-landing__install-card">
-                    <img src="/img/android-install/safe.webp" alt="Приложение безопасное">
-                    <div>
-                        <strong>03. Разрешите установку</strong>
-                        <p>Если установка из браузера отключена, Android попросит разрешить установку из неизвестного источника.</p>
-                    </div>
-                </article>
-                <article class="site-landing__install-card">
-                    <img src="/img/android-install/installed.webp" alt="Приложение установлено">
-                    <div>
-                        <strong>04. Откройте приложение</strong>
-                        <p>После установки войдите в аккаунт владельца сайта и разрешите уведомления.</p>
-                    </div>
-                </article>
-            </div>
+            <?= $this->render('@app/src/Presentation/Http/View/shared/_androidInstall') ?>
         </div>
     </section>
 
-    <section id="telegram" class="site-landing__section site-landing__section--tint">
+    <?php if ($telegramEnabled || $maxPilotAvailable): ?>
+    <section id="manager-messengers" class="site-landing__section site-landing__section--tint">
         <div class="site-landing__inner site-landing__split">
+            <?php if ($telegramEnabled): ?>
             <div>
-                <h2>Telegram-бот для менеджеров</h2>
+                <h2 id="telegram">Telegram-бот для менеджеров</h2>
                 <p class="site-landing__section-lead">
                     Бот нужен как быстрый канал для уведомлений и ответов, когда Android-приложение неудобно или
                     недоступно.
@@ -116,13 +98,30 @@ $this->registerMetaTag([
                 </div>
             </div>
             <ul class="site-landing__list">
-                <li>В личном кабинете откройте раздел менеджеров и получите код привязки Telegram.</li>
-                <li>Откройте бота и отправьте команду <code>/start CODE</code>.</li>
+                <li>В профиле SiteWidget нажмите «Подключить @SiteWidgetBot».</li>
+                <li>Запустите бота по ссылке из профиля, чтобы привязать аккаунт.</li>
                 <li>Команда <code>/dialogs</code> показывает горячие открытые диалоги.</li>
                 <li>Ответы из Telegram уходят посетителю в тот же диалог виджета.</li>
             </ul>
+            <?php endif; ?>
+            <?php if ($maxPilotAvailable): ?>
+            <div>
+                <h2 id="max">Бот MAX для менеджеров</h2>
+                <p class="site-landing__section-lead">
+                    Посетитель пишет в чате на сайте; менеджер получает обращение и отвечает через бота MAX,
+                    а ответ возвращается в тот же чат. Посетителю MAX не нужен.
+                </p>
+            </div>
+            <ol class="site-landing__list">
+                <li>В профиле SiteWidget нажмите «Подключить MAX» и запустите бота по ссылке.</li>
+                <li>Когда придёт обращение, нажмите «Ответить» под ним и отправьте текст.</li>
+                <li>Ответ появится в том же чате на сайте; посетитель продолжит общение на вашем сайте.</li>
+            </ol>
+            <?php endif; ?>
         </div>
     </section>
+
+    <?php endif; ?>
 
     <section id="cms" class="site-landing__section">
         <div class="site-landing__inner">
@@ -150,7 +149,7 @@ $this->registerMetaTag([
             <div class="site-landing__business">
                 <div>
                     <strong>Где взять public key</strong>
-                    <p>Войдите в личный кабинет, откройте «Панель управления виджетом» или «Параметры» нужного проекта.</p>
+                    <p>Войдите в личный кабинет, выберите сайт в разделе «Мои проекты» и нажмите «Открыть проект». Код находится в разделе «Подключение».</p>
                 </div>
             </div>
 
@@ -176,7 +175,7 @@ $this->registerMetaTag([
                 </div>
                 <div class="site-landing__step">
                     <strong>Ответ менеджера</strong>
-                    <p>Менеджер отвечает из Android-приложения или Telegram-бота. Вся история обращений доступна для просмотра в панели управления виджетом. Лимиты ответов зависят от тарифа.</p>
+                    <p>Менеджер отвечает из <?= Html::encode($replyChannels) ?>. История обращений остаётся в SiteWidget.</p>
                 </div>
             </div>
         </div>

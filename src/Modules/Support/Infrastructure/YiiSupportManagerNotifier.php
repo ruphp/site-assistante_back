@@ -3,6 +3,7 @@
 namespace app\Modules\Support\Infrastructure;
 
 use app\Infrastructure\YiiActiveRecord\Users;
+use app\Modules\Support\Application\Bot\MaxManagerBotService;
 use app\Modules\Support\Application\Bot\TelegramManagerBotService;
 use app\Modules\Support\Application\Contract\SupportManagerNotifierInterface;
 use app\Modules\Support\Application\Contract\SupportPushDeviceRepositoryInterface;
@@ -24,6 +25,7 @@ final class YiiSupportManagerNotifier implements SupportManagerNotifierInterface
         private readonly SupportPushNotificationSenderInterface $pushSender,
         private readonly TelegramManagerBotService $telegramManagerBot,
         private readonly SupportOperatorProjectAccessService $projectAccess,
+        private readonly MaxManagerBotService $maxManagerBot,
     ) {
     }
 
@@ -40,6 +42,12 @@ final class YiiSupportManagerNotifier implements SupportManagerNotifierInterface
 
             if ($settings->notifyEmail) {
                 $this->notifyEmail($conversation, $text);
+            }
+
+            try {
+                $this->maxManagerBot->notifyVisitorMessage($conversation, $message);
+            } catch (\Throwable $e) {
+                Yii::warning(['event' => 'notification_failed', 'dialog_id' => $conversation->id, 'exception' => $e::class], 'max-manager-bot');
             }
         };
 

@@ -2,7 +2,6 @@
 
 namespace app\Presentation\Http\Controller\manager;
 
-use app\Application\Panel\ClientProjectService;
 use app\Modules\Instructions\Infrastructure\YiiActiveRecord\InstructionArticleFeedbackRecord;
 use app\Modules\Instructions\Domain\InstructionPlanLimit;
 use app\Modules\Instructions\Infrastructure\YiiActiveRecord\InstructionArticleRecord;
@@ -25,7 +24,8 @@ final class InstructionsController extends ManagerController
             return $this->redirect('/manager/support/conversations');
         }
 
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $ownerPublicKey = $this->activeProject->ownerPublicKey;
+        $publicKey = $this->activeProject->publicKey;
         $articles = $this->articles($publicKey);
         $limit = InstructionPlanLimit::forPlan($this->supportPlan($ownerPublicKey));
 
@@ -37,7 +37,8 @@ final class InstructionsController extends ManagerController
             'totalComments' => $this->commentsCount($articles),
             'storageBytes' => array_sum(array_map(static fn(InstructionArticleRecord $article): int => (int)$article->content_bytes, $articles)),
             'storageLimitBytes' => $limit->storageBytes,
-        ] + $projects->tabsData($ownerPublicKey, $projectId));
+            'activeProject' => $this->activeProject,
+        ]);
     }
 
     public function actionSections(): Response|string
@@ -46,7 +47,9 @@ final class InstructionsController extends ManagerController
             return $this->redirect('/manager/support/conversations');
         }
 
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $ownerPublicKey = $this->activeProject->ownerPublicKey;
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
         $limit = InstructionPlanLimit::forPlan($this->supportPlan($ownerPublicKey));
 
         if (Yii::$app->request->isPost) {
@@ -58,7 +61,8 @@ final class InstructionsController extends ManagerController
         return $this->render('sections', [
             'categories' => $this->categories($publicKey),
             'nestedCategoriesEnabled' => $limit->nestedCategoriesEnabled,
-        ] + $projects->tabsData($ownerPublicKey, $projectId));
+            'activeProject' => $this->activeProject,
+        ]);
     }
 
     public function actionCreate(): Response|string
@@ -77,7 +81,8 @@ final class InstructionsController extends ManagerController
             return $this->redirect('/manager/support/conversations');
         }
 
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
         $article = InstructionArticleRecord::findOne(['id' => $id, 'public_key' => $publicKey]);
         if (!$article instanceof InstructionArticleRecord) {
             Yii::$app->session->setFlash('error', 'Инструкция не найдена');
@@ -93,15 +98,15 @@ final class InstructionsController extends ManagerController
                 ->orderBy(['id' => SORT_DESC])
                 ->limit(50)
                 ->all(),
-        ] + $projects->tabsData($ownerPublicKey, $projectId));
+            'activeProject' => $this->activeProject,
+        ]);
     }
 
     public function actionDeleteCategory(int $id): Response
     {
-        $projectId = (int)Yii::$app->request->get('projectId') ?: null;
+        $projectId = $this->activeProject->id;
         if ($this->isOwnerUser()) {
-            $projects = Yii::$container->get(ClientProjectService::class);
-            $publicKey = $projects->publicKeyForProject(Yii::$app->user->identity->getPublicKey(), $projectId);
+            $publicKey = $this->activeProject->publicKey;
             $hasInstructions = InstructionArticleRecord::find()->where(['category_id' => $id, 'public_key' => $publicKey])->exists();
             if ($hasInstructions) {
                 Yii::$app->session->setFlash('error', 'В разделе есть инструкции. Сначала перенесите их в другой раздел.');
@@ -116,10 +121,9 @@ final class InstructionsController extends ManagerController
 
     public function actionDeleteArticle(int $id): Response
     {
-        $projectId = (int)Yii::$app->request->get('projectId') ?: null;
+        $projectId = $this->activeProject->id;
         if ($this->isOwnerUser()) {
-            $projects = Yii::$container->get(ClientProjectService::class);
-            $publicKey = $projects->publicKeyForProject(Yii::$app->user->identity->getPublicKey(), $projectId);
+            $publicKey = $this->activeProject->publicKey;
             InstructionArticleRecord::deleteAll(['id' => $id, 'public_key' => $publicKey]);
             Yii::$app->session->setFlash('success', 'Инструкция удалена');
         }
@@ -133,7 +137,9 @@ final class InstructionsController extends ManagerController
             return $this->redirect('/manager/support/conversations');
         }
 
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $ownerPublicKey = $this->activeProject->ownerPublicKey;
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
         $limit = InstructionPlanLimit::forPlan($this->supportPlan($ownerPublicKey));
         $article = $id === null
             ? new InstructionArticleRecord(['public_key' => $publicKey, 'is_active' => true, 'sort_order' => 100])
@@ -159,7 +165,8 @@ final class InstructionsController extends ManagerController
             'articleUrls' => $article->isNewRecord ? [] : InstructionArticleUrlRecord::find()->where(['article_id' => $article->id])->orderBy(['id' => SORT_ASC])->all(),
             'urlBindingsEnabled' => $limit->urlBindingsEnabled,
             'rolesEnabled' => $limit->rolesEnabled,
-        ] + $projects->tabsData($ownerPublicKey, $projectId));
+            'activeProject' => $this->activeProject,
+        ]);
     }
 
     private function saveCategory(int $publicKey, InstructionPlanLimit $limit): void
@@ -396,16 +403,6 @@ final class InstructionsController extends ManagerController
         }
 
         return (int)Yii::$app->user->id === (int)Yii::$app->user->identity->getPublicKey();
-    }
-
-    private function projectContext(): array
-    {
-        $projects = Yii::$container->get(ClientProjectService::class);
-        $ownerPublicKey = Yii::$app->user->identity->getPublicKey();
-        $projectId = (int)Yii::$app->request->get('projectId') ?: null;
-        $publicKey = $projects->publicKeyForProject($ownerPublicKey, $projectId);
-
-        return [$projects, $ownerPublicKey, $projectId, $publicKey];
     }
 
     private function projectUrl(string $path, ?int $projectId): string

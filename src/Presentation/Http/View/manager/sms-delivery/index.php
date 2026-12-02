@@ -17,13 +17,6 @@ $endpoint = rtrim(Yii::$app->request->hostInfo, '/') . '/api/sms/v1/tasks';
 ?>
 
 <div class="uk-container uk-container-large uk-margin-top uk-margin-bottom">
-    <?= $this->render('@app/src/Presentation/Http/View/manager/panel/_projectTabs', [
-        'projects' => $projects,
-        'activeProject' => $activeProject,
-        'projectLimit' => $projectLimit,
-        'projectTabsPath' => '/manager/sms-delivery',
-    ]) ?>
-
     <div class="uk-flex uk-flex-between uk-flex-middle uk-margin-bottom">
         <div>
             <h1 class="uk-heading-small uk-margin-remove-bottom">SMS-коды</h1>

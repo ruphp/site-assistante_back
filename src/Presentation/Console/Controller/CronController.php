@@ -11,6 +11,14 @@ use yii\console\ExitCode;
 
 class CronController extends Controller
 {
+    public function actionProcessOwnerRegistrations(): int
+    {
+        $sent = \Yii::$container->get(\app\Application\User\OwnerRegistrationService::class)->processNotices();
+        $pushed = $this->smsDelivery->processRegistrationPushes();
+        echo "Registration notices sent: $sent; SMS push batches: $pushed\n";
+        return ExitCode::OK;
+    }
+
     public function __construct(
         $id,
         $module,

@@ -62,6 +62,7 @@ final class ManageAssistantSettingsService
     public function getParamsViewData(int $publicKey): ParamsViewData
     {
         $params = $this->params->findOrCreateForClient($publicKey);
+        $this->designStorage->ensureFiles($publicKey);
 
         return new ParamsViewData(
             $params,

@@ -62,6 +62,7 @@ class SupportController extends ApiController
                     $this->visitorContext(),
                     $this->stringBodyParam('message'),
                     $this->bodyParam('entry_point_id') === null ? null : (int)$this->bodyParam('entry_point_id'),
+                    $this->bodyParam('proactive_reply') === true,
                 ))
                 ->toArray();
         } catch (\InvalidArgumentException $e) {

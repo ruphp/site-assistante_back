@@ -9,5 +9,5 @@ interface SupportPushNotificationSenderInterface
     /**
      * @param array<string, scalar|null> $data
      */
-    public function sendToToken(string $token, string $title, string $body, array $data = []): void;
+    public function sendToToken(string $token, string $title, string $body, array $data = []): bool;
 }

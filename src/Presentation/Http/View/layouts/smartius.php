@@ -4,6 +4,8 @@
 
 /* @var $content string */
 
+use app\Application\Panel\ClientProjectService;
+use app\Presentation\Http\Controller\ManagerController;
 use app\Presentation\Yii\Asset\AppAsset;
 use app\Presentation\Yii\Asset\CodemirrorAsset;
 use app\Presentation\Yii\Widget\Alert;
@@ -23,6 +25,9 @@ $email_user = '';
 $name_user = '';
 $id_user = null;
 $isOwner = false;
+$projectItems = [];
+$activeProject = $this->params['activeProject'] ?? null;
+$projectParam = $activeProject === null ? [] : ['projectId' => $activeProject->id];
 $route = Yii::$app->requestedRoute ?? '';
 $controllerRoute = Yii::$app->controller?->route ?? '';
 $requestPath = trim((string)(parse_url(Yii::$app->request->url, PHP_URL_PATH) ?? ''), '/');
@@ -97,49 +102,98 @@ if ($isLandingPage) {
     $isOwner = (int)$id_user === (int)Yii::$app->user->identity->getPublicKey();
     $assignments = Yii::$app->authManager === null ? [] : Yii::$app->authManager->getAssignments(Yii::$app->user->id);
     $isAdmin = isset($assignments['admin']);
+    if (!$isAdmin && Yii::$app->controller instanceof ManagerController) {
+        $availableProjects = $this->params['projectMenuProjects'] ?? Yii::$container->get(ClientProjectService::class)
+            ->projectsForUser((int)Yii::$app->user->identity->getPublicKey(), (int)$id_user);
+        $projectRoute = $isOwner ? '/manager/params' : '/manager/support/conversations';
+        foreach ($availableProjects as $project) {
+            $projectItems[] = [
+                'label' => $project->name,
+                'url' => [$projectRoute, 'projectId' => $project->id],
+                'current' => $activeProject?->id === $project->id,
+            ];
+        }
+    }
+    if (!$isAdmin && $isOwner) {
+        $projectItems[] = [
+            'label' => 'Создать проект',
+            'url' => ['/manager/project-create'],
+            'current' => $requestPath === 'manager/project-create',
+        ];
+    }
+    $conversations = ['label' => 'Диалоги', 'url' => ['/manager/support/conversations'] + $projectParam];
+    $supportItems = [$conversations];
+    if ($isOwner && $activeProject !== null) {
+        $supportItems[] = ['label' => 'Быстрые обращения', 'url' => ['/manager/support/entry-points'] + $projectParam];
+        $supportItems[] = ['label' => 'Настройки поддержки', 'url' => ['/manager/support'] + $projectParam];
+    }
     $menu = $isAdmin ? [
         ['label' => 'Клиенты', 'url' => ['/admin/clients']],
     ] : [
-        ['label' => 'Мои проекты', 'url' => ['/manager']],
-        [
-            'label' => 'Онлайн-поддержка',
-            'url' => ['/manager/support/conversations'],
-            'items' => array_values(array_filter([
-                ['label' => 'Диалоги', 'url' => ['/manager/support/conversations']],
-                ['label' => 'Кнопки быстрых обращений', 'url' => ['/manager/support/entry-points']],
-                $isOwner ? ['label' => 'SMS-коды', 'url' => ['/manager/sms-delivery']] : null,
-                $isOwner ? ['label' => 'Менеджеры', 'url' => ['/manager/operators']] : null,
-                ['label' => 'Настройки', 'url' => ['/manager/support']],
-            ])),
-        ],
-        [
-            'label' => 'Инструкции',
-            'url' => ['/manager/instructions'],
-            'items' => [
-                ['label' => 'Все инструкции', 'url' => ['/manager/instructions']],
-                ['label' => 'Разделы', 'url' => ['/manager/instructions/sections']],
-                ['label' => 'Создать инструкцию', 'url' => ['/manager/instructions/create']],
-            ],
-        ],
-        [
-            'label' => 'Онбординг',
-            'url' => ['/manager/onboarding'],
-            'items' => [
-                ['label' => 'Сценарии', 'url' => ['/manager/onboarding']],
-                ['label' => 'Подсказки', 'url' => ['/manager/onboarding/hints']],
-                ['label' => 'Создать сценарий', 'url' => ['/manager/onboarding/create']],
-            ],
-        ],
-        [
-            'label' => 'Анкетирование',
-            'url' => ['/manager/surveys'],
-            'items' => [
-                ['label' => 'Анкеты', 'url' => ['/manager/surveys']],
-                ['label' => 'Создать анкету', 'url' => ['/manager/surveys/create']],
-            ],
-        ],
+        $activeProject === null
+            ? ['label' => 'Все диалоги', 'url' => $conversations['url']]
+            : ['label' => 'Онлайн-чат', 'url' => $conversations['url'], 'items' => $supportItems],
     ];
-    $menu = array_values(array_filter($menu));
+    if (!$isAdmin && $isOwner && $activeProject === null) {
+        $menu[] = ['label' => 'Команда', 'url' => ['/manager/operators']];
+    }
+    if (!$isAdmin && $isOwner && $activeProject !== null) {
+        array_unshift($menu, [
+            'label' => 'Виджет',
+            'items' => [
+                ['label' => 'Подключение', 'url' => ['/manager/params'] + $projectParam],
+                ['label' => 'Оформление', 'url' => ['/manager/designe'] + $projectParam],
+            ],
+        ]);
+        $menu[] = [
+            'label' => 'Инструкции',
+            'url' => ['/manager/instructions'] + $projectParam,
+            'items' => [
+                ['label' => 'Все инструкции', 'url' => ['/manager/instructions'] + $projectParam],
+                ['label' => 'Разделы', 'url' => ['/manager/instructions/sections'] + $projectParam],
+            ],
+        ];
+        $menu[] = [
+            'label' => 'Онбординг',
+            'url' => ['/manager/onboarding'] + $projectParam,
+            'items' => [
+                ['label' => 'Сценарии', 'url' => ['/manager/onboarding'] + $projectParam],
+                ['label' => 'Подсказки', 'url' => ['/manager/onboarding/hints'] + $projectParam],
+            ],
+        ];
+        $menu[] = [
+            'label' => 'Анкеты',
+            'url' => ['/manager/surveys'] + $projectParam,
+        ];
+        $menu[] = [
+            'label' => 'Интеграции',
+            'items' => [
+                ['label' => 'SMS-коды', 'url' => ['/manager/sms-delivery'] + $projectParam],
+            ],
+        ];
+    }
+
+    $menuPath = match ($controllerRoute) {
+        'manager-support/conversation' => 'manager/support/conversations',
+        'manager/instructions/create', 'manager/instructions/update', 'manager/instructions/stats' => 'manager/instructions',
+        'manager/onboarding/create', 'manager/onboarding/update', 'manager/onboarding/sections', 'manager/onboarding/steps' => 'manager/onboarding',
+        'manager/onboarding/hint-create', 'manager/onboarding/hint-update' => 'manager/onboarding/hints',
+        'manager/surveys/create', 'manager/surveys/update' => 'manager/surveys',
+        default => $requestPath,
+    };
+    $matchesMenuPath = static fn(array $item): bool => isset($item['url'])
+        && trim((string)parse_url(Url::to($item['url']), PHP_URL_PATH), '/') === $menuPath;
+
+    foreach ($menu as &$item) {
+        $item['current'] = $matchesMenuPath($item);
+        foreach ($item['items'] ?? [] as $index => $child) {
+            if ($matchesMenuPath($child) && !array_key_exists('current', $child)) {
+                $item['items'][$index]['current'] = true;
+                $item['current'] = true;
+            }
+        }
+    }
+    unset($item);
 }
 
 $id_user = Yii::$app->request->get()['id_user'] ?? $id_user;
@@ -188,6 +242,27 @@ if (!empty($this->params['seoBreadcrumbs']) && is_array($this->params['seoBreadc
         ),
     ];
 }
+
+$this->registerJs(<<<'JS'
+document.getElementById('sw-header')?.addEventListener('keydown', (event) => {
+    const group = event.target.closest('.uk-inline');
+    const panel = group?.querySelector('[uk-dropdown]');
+    const drop = panel && window.UIkit?.getComponent(panel, 'dropdown');
+    if (!drop) return;
+
+    const trigger = group.querySelector('.sw-header__nav-button, .sw-header__nav-group');
+    if (event.key === 'Escape' && drop.isToggled()) {
+        event.preventDefault();
+        drop.hide(false);
+        trigger.focus();
+    } else if (event.target === trigger && (event.key === 'ArrowDown'
+        || (trigger.classList.contains('sw-header__nav-button') && ['Enter', ' '].includes(event.key)))) {
+        event.preventDefault();
+        drop.show(undefined, false);
+        requestAnimationFrame(() => panel.querySelector('a')?.focus());
+    }
+});
+JS);
 
 $this->registerJs(<<<'JS'
 function openSiteWidgetSupport(attempt) {
@@ -296,7 +371,7 @@ $this->beginPage();
 
     <div class="uk-offcanvas-content">
 
-        <header class="sw-header" id="sw-header">
+        <header class="sw-header<?= $activeProject !== null && $isOwner ? ' sw-header--project' : '' ?>" id="sw-header">
             <div class="sw-header__inner">
                 <a href="/" class="sw-header__brand" aria-label="SiteWidget">
                     <span class="sw-header__mark" aria-hidden="true">
@@ -316,15 +391,26 @@ $this->beginPage();
                     <?php foreach ($menu as $item): ?>
                         <?php if (isset($item['items'])): ?>
                             <div class="uk-inline">
-                                <a class="sw-header__nav-group" href="<?= Html::encode(Url::to($item['url'])) ?>"><?= Html::encode($item['label']) ?></a>
+                                <?php if (isset($item['url'])): ?>
+                                    <?= Html::a(Html::encode($item['label']), $item['url'], [
+                                        'class' => 'sw-header__nav-group' . (!empty($item['current']) ? ' sw-header__nav-current' : ''),
+                                    ]) ?>
+                                <?php else: ?>
+                                    <button type="button" class="sw-header__nav-button<?= !empty($item['current']) ? ' sw-header__nav-current' : '' ?>">
+                                        <?= Html::encode($item['label']) ?>
+                                    </button>
+                                <?php endif; ?>
                                 <div uk-dropdown="mode: hover; pos: bottom-left; offset: 10" class="sw-header__nav-dropdown">
                                     <?php foreach ($item['items'] as $child): ?>
-                                        <a href="<?= Html::encode(Url::to($child['url'])) ?>"><?= Html::encode($child['label']) ?></a>
+                                        <?= Html::a(Html::encode($child['label']), $child['url'], ['aria-current' => !empty($child['current']) ? 'true' : null]) ?>
                                     <?php endforeach; ?>
                                 </div>
                             </div>
                         <?php else: ?>
-                            <a href="<?= Html::encode(Url::to($item['url'])) ?>"><?= Html::encode($item['label']) ?></a>
+                            <?= Html::a(Html::encode($item['label']), $item['url'], [
+                                'class' => !empty($item['current']) ? 'sw-header__nav-current' : null,
+                                'aria-current' => !empty($item['current']) ? 'true' : null,
+                            ]) ?>
                         <?php endif; ?>
                     <?php endforeach; ?>
                 </nav>
@@ -342,9 +428,32 @@ $this->beginPage();
                     <?php elseif (Yii::$app->user->isGuest): ?>
                         <a class="sw-header__login" href="/login">Войти</a>
                     <?php else: ?>
-                        <?php $profileUrl = ($isAdmin ?? false) ? '/admin/clients' : '/manager/profile'; ?>
-                        <a class="sw-header__user" href="<?= Html::encode($profileUrl) ?>"><?= Html::encode($name_user) ?></a>
-                        <a class="sw-header__logout" href="/logout">Выход</a>
+                        <?php if ($isAdmin ?? false): ?>
+                            <a class="sw-header__user" href="/admin/clients"><?= Html::encode($name_user) ?></a>
+                        <?php else: ?>
+                            <div class="uk-inline sw-header__account">
+                                <button type="button" class="sw-header__nav-button sw-header__account-toggle<?= in_array($requestPath, ['manager', 'manager/profile', 'manager/project-create'], true) ? ' sw-header__nav-current' : '' ?>" aria-label="<?= Html::encode($name_user . ' — меню аккаунта') ?>">
+                                    <span class="sw-header__account-name"><?= Html::encode($name_user) ?></span>
+                                    <span uk-icon="icon: chevron-down; ratio: 0.8" aria-hidden="true"></span>
+                                </button>
+                                <div uk-dropdown="mode: click; pos: bottom-right; offset: 10" class="sw-header__nav-dropdown">
+                                    <?= Html::a('Профиль', ['/manager/profile'], ['aria-current' => $requestPath === 'manager/profile' ? 'true' : null]) ?>
+                                    <?php if ($isOwner && Yii::$app->user->can('manager')): ?>
+                                        <?= Html::a('Услуги и оплата', '/service') ?>
+                                    <?php endif; ?>
+                                    <?= Html::a('Мои проекты', ['/manager'], ['aria-current' => $requestPath === 'manager' ? 'true' : null]) ?>
+                                    <?php if ($projectItems !== []): ?>
+                                        <div class="sw-header__account-projects">
+                                            <?php foreach ($projectItems as $projectItem): ?>
+                                                <?= Html::a(Html::encode($projectItem['label']), $projectItem['url'], ['aria-current' => !empty($projectItem['current']) ? 'true' : null]) ?>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                    <a class="sw-header__account-logout" href="/logout">Выход</a>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                        <a class="sw-header__logout<?= ($isAdmin ?? false) ? '' : ' sw-header__logout--desktop' ?>" href="/logout">Выход</a>
                     <?php endif; ?>
                     <button class="sw-header__burger" type="button" uk-toggle="target: #offcanvas"
                             aria-label="Открыть меню">
@@ -362,6 +471,17 @@ $this->beginPage();
                  uk-height-viewport="expand:true">
             <div class="uk-container uk-container-medium">
                 <div class="uk-width-1-1">
+                    <?php if ($activeProject !== null): ?>
+                        <div class="uk-container uk-margin-bottom">
+                            <div class="uk-text-break">
+                                <span class="uk-text-meta">Проект</span>
+                                <strong><?= Html::encode($activeProject->name) ?></strong>
+                                <?php if ($activeProject->domain !== ''): ?>
+                                    <span class="uk-text-meta"> · <?= Html::encode($activeProject->domain) ?></span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                     <?= $content ?>
                 </div>
             </div>
@@ -414,12 +534,19 @@ $this->beginPage();
             <ul class="uk-nav uk-nav-default">
                 <?php foreach ($menu as $item): ?>
                     <li>
-                        <a href="<?= Html::encode(Url::to($item['url'])) ?>"><?= Html::encode($item['label']) ?></a>
+                        <?php if (isset($item['url'])): ?>
+                            <?= Html::a(Html::encode($item['label']), $item['url'], [
+                                'class' => !empty($item['current']) ? 'sw-header__nav-current' : null,
+                                'aria-current' => !empty($item['current']) && empty($item['items']) ? 'true' : null,
+                            ]) ?>
+                        <?php else: ?>
+                            <span class="uk-display-block uk-padding-small uk-padding-remove-horizontal<?= !empty($item['current']) ? ' sw-header__nav-current' : '' ?>"><?= Html::encode($item['label']) ?></span>
+                        <?php endif; ?>
                         <?php if (!empty($item['items'])): ?>
                             <ul class="uk-nav-sub">
                                 <?php foreach ($item['items'] as $child): ?>
                                     <li>
-                                        <a href="<?= Html::encode(Url::to($child['url'])) ?>"><?= Html::encode($child['label']) ?></a>
+                                        <?= Html::a(Html::encode($child['label']), $child['url'], ['aria-current' => !empty($child['current']) ? 'true' : null]) ?>
                                     </li>
                                 <?php endforeach; ?>
                             </ul>
@@ -453,7 +580,7 @@ $this->beginPage();
             };
 
             var script = document.createElement('script');
-            script.src = '<?= $_ENV['DOMAINSTATICWIDGET'] . '/lib.js?v=20261022.6' ?>', document.head.appendChild(script);
+            script.src = '<?= $_ENV['DOMAINSTATICWIDGET'] . '/lib.js?v=20261113.1' ?>', document.head.appendChild(script);
         </script>
     <?php endif; ?>
 

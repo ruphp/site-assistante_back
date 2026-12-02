@@ -11,11 +11,10 @@ use yii\helpers\Html;
  * @var SupportPlanLimit $limit
  * @var string $plan
  * @var InstructionArticleRecord[] $instructions
- * @var \app\Application\Panel\Dto\ClientProjectView[] $projects
  * @var \app\Application\Panel\Dto\ClientProjectView $activeProject
  */
 
-$this->title = 'Кнопки быстрых обращений';
+$this->title = 'Быстрые обращения';
 $planLabel = SupportPlan::labels()[$plan] ?? $plan;
 $currentRankLimit = min($limit->entryPointRankLimit(), max(1, count($entryPoints)));
 $newRankLimit = min($limit->entryPointRankLimit(), max(1, count($entryPoints) + 1));
@@ -39,9 +38,7 @@ foreach ($instructions as $instruction) {
 ?>
 
 <div class="uk-container uk-position-relative">
-    <?= $this->render('@app/src/Presentation/Http/View/manager/panel/_projectTabs', compact('projects', 'activeProject')) ?>
-
-    <h3>Кнопки быстрых обращений</h3>
+    <h1 class="uk-h3">Быстрые обращения</h1>
 
     <div class="uk-alert-primary" uk-alert>
         <p><?= Html::encode($planLabel) ?>-тариф: количество кнопок быстрых обращений - <?= Html::encode((string)$limit->maxEntryPoints) ?>. Обычный чат без кнопки остается доступен всегда с приоритетом 0.</p>

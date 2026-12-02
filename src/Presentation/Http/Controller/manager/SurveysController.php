@@ -2,7 +2,6 @@
 
 namespace app\Presentation\Http\Controller\manager;
 
-use app\Application\Panel\ClientProjectService;
 use app\Infrastructure\YiiActiveRecord\Roles;
 use app\Modules\Support\Application\Contract\SupportSettingsRepositoryInterface;
 use app\Modules\Surveys\Domain\SurveyPlanLimit;
@@ -25,10 +24,11 @@ final class SurveysController extends ManagerController
             return $this->redirect('/manager/support/conversations');
         }
 
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $ownerPublicKey = $this->activeProject->ownerPublicKey;
+        $publicKey = $this->activeProject->publicKey;
         $limit = SurveyPlanLimit::forPlan($this->supportPlan($ownerPublicKey));
         if (!$limit->enabled) {
-            return $this->render('locked', $projects->tabsData($ownerPublicKey, $projectId));
+            return $this->render('locked', ['activeProject' => $this->activeProject]);
         }
 
         $surveys = SurveyFormRecord::find()
@@ -41,7 +41,8 @@ final class SurveysController extends ManagerController
             'activeCount' => SurveyFormRecord::find()->where(['public_key' => $publicKey, 'is_active' => true])->count(),
             'delayedCount' => SurveyResponseRecord::find()->where(['public_key' => $publicKey, 'is_delayed' => true, 'completed_at' => null])->count(),
             'completedCount' => SurveyResponseRecord::find()->where(['public_key' => $publicKey])->andWhere(['not', ['completed_at' => null]])->count(),
-        ] + $projects->tabsData($ownerPublicKey, $projectId));
+            'activeProject' => $this->activeProject,
+        ]);
     }
 
     public function actionCreate(): Response|string
@@ -56,10 +57,9 @@ final class SurveysController extends ManagerController
 
     public function actionDelete(int $id): Response
     {
-        $projectId = (int)Yii::$app->request->get('projectId') ?: null;
+        $projectId = $this->activeProject->id;
         if ($this->isOwnerUser()) {
-            $projects = Yii::$container->get(ClientProjectService::class);
-            $publicKey = $projects->publicKeyForProject(Yii::$app->user->identity->getPublicKey(), $projectId);
+            $publicKey = $this->activeProject->publicKey;
             SurveyFormRecord::deleteAll(['id' => $id, 'public_key' => $publicKey]);
             Yii::$app->session->setFlash('success', 'Анкета удалена');
         }
@@ -73,7 +73,9 @@ final class SurveysController extends ManagerController
             return $this->redirect('/manager/support/conversations');
         }
 
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $ownerPublicKey = $this->activeProject->ownerPublicKey;
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
         $limit = SurveyPlanLimit::forPlan($this->supportPlan($ownerPublicKey));
         if (!$limit->enabled) {
             return $this->redirect($this->projectUrl('/manager/surveys', $projectId));
@@ -102,7 +104,8 @@ final class SurveysController extends ManagerController
             'selectedRoleIds' => !$limit->rolesEnabled || $survey->isNewRecord ? [] : SurveyRoleRecord::find()->where(['survey_id' => $survey->id])->select('role_id')->column(),
             'surveyUrls' => $survey->isNewRecord ? [] : SurveyUrlRecord::find()->where(['survey_id' => $survey->id])->orderBy(['id' => SORT_ASC])->all(),
             'urlBindingsEnabled' => $limit->urlBindingsEnabled,
-        ] + $projects->tabsData($ownerPublicKey, $projectId));
+            'activeProject' => $this->activeProject,
+        ]);
     }
 
     private function saveSurvey(int $publicKey, SurveyFormRecord $survey, SurveyPlanLimit $limit): void
@@ -234,16 +237,6 @@ final class SurveysController extends ManagerController
         }
 
         return (int)Yii::$app->user->id === (int)Yii::$app->user->identity->getPublicKey();
-    }
-
-    private function projectContext(): array
-    {
-        $projects = Yii::$container->get(ClientProjectService::class);
-        $ownerPublicKey = Yii::$app->user->identity->getPublicKey();
-        $projectId = (int)Yii::$app->request->get('projectId') ?: null;
-        $publicKey = $projects->publicKeyForProject($ownerPublicKey, $projectId);
-
-        return [$projects, $ownerPublicKey, $projectId, $publicKey];
     }
 
     private function projectUrl(string $path, ?int $projectId): string

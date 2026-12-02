@@ -40,6 +40,10 @@ $bytesText = static function (int $bytes): string {
         </div>
     </div>
 
+    <p>
+        Телефон: <?= $signupPhone['verified'] ? 'подтверждён' : 'не подтверждён' ?>
+        <?= Html::encode($signupPhone['phone'] ?? '') ?>
+    </p>
     <div class="uk-grid-small uk-child-width-1-4@m uk-child-width-1-2@s" uk-grid>
         <div>
             <div class="uk-card uk-card-default uk-card-body">

@@ -19,7 +19,6 @@ $formUrl = Url::to(['/manager/instructions/sections', 'projectId' => $activeProj
 ?>
 
 <div class="uk-container uk-margin">
-    <?= $this->render('@app/src/Presentation/Http/View/manager/panel/_projectTabs', compact('projects', 'activeProject')) ?>
     <?= $this->render('_nav', compact('activeProject')) ?>
 
     <h3>Разделы инструкций</h3>

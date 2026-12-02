@@ -90,7 +90,7 @@ final class SmsDeliveryService
             throw new \InvalidArgumentException('Некорректный requestId');
         }
 
-        $existing = SmsDeliveryTaskRecord::findOne(['public_key' => $publicKey, 'request_id' => $requestId]);
+        $existing = SmsDeliveryTaskRecord::findOne(['public_key' => $publicKey, 'request_id' => $requestId, 'recipient_user_id' => null]);
         if ($existing instanceof SmsDeliveryTaskRecord) {
             return $this->taskData($existing);
         }
@@ -125,28 +125,40 @@ final class SmsDeliveryService
             $this->projectAccess->operatorIdsForProject($publicKey),
         );
         $projectName = $this->projectName($publicKey);
-        if ($this->pushSender->isConfigured()) {
+        $configured = $this->pushSender->isConfigured();
+        $accepted = 0;
+        if ($configured) {
             foreach ($tokens as $deviceToken) {
-                $this->pushSender->sendToToken(
-                    $deviceToken,
-                    'Нужно отправить SMS-код',
-                    $projectName . ': ' . $phone,
-                    [
-                        'type' => 'sms.delivery',
-                        'sms_task_id' => (string)$task->id,
-                        'title' => 'Нужно отправить SMS-код',
-                        'body' => $projectName . ': ' . $phone,
-                    ],
-                );
+                try {
+                    $accepted += (int)$this->pushSender->sendToToken(
+                        $deviceToken,
+                        'Нужно отправить SMS-код',
+                        $projectName . ': ' . $phone,
+                        [
+                            'type' => 'sms.delivery',
+                            'sms_task_id' => (string)$task->id,
+                            'title' => 'Нужно отправить SMS-код',
+                            'body' => $projectName . ': ' . $phone,
+                        ],
+                    );
+                } catch (\Throwable $e) {
+                    Yii::warning(['task_id' => (int)$task->id, 'error' => $e::class], 'sms-delivery-push');
+                }
             }
         }
 
-        if ($tokens !== [] && $this->pushSender->isConfigured()) {
-            $task->status = self::STATUS_NOTIFIED;
-            $task->updated_at = date('Y-m-d H:i:s');
-            $task->save(false, ['status', 'updated_at']);
-            $this->event((int)$task->id, self::STATUS_NOTIFIED, ['devices' => count($tokens)]);
+        $delivery = ['devices' => count($tokens), 'configured' => $configured, 'accepted' => $accepted];
+        if ($accepted > 0) {
+            if (SmsDeliveryTaskRecord::updateAll(
+                ['status' => self::STATUS_NOTIFIED, 'updated_at' => date('Y-m-d H:i:s')],
+                ['id' => $task->id, 'status' => self::STATUS_QUEUED],
+            ) === 1) {
+                $this->event((int)$task->id, self::STATUS_NOTIFIED, $delivery);
+            }
+        } else {
+            $this->event((int)$task->id, 'push_not_accepted', $delivery);
         }
+        $task->refresh();
 
         $this->sendCallback($project, $task);
         return $this->taskData($task);
@@ -159,6 +171,7 @@ final class SmsDeliveryService
         $task = SmsDeliveryTaskRecord::findOne([
             'public_key' => (int)$project->public_key,
             'request_id' => $requestId,
+            'recipient_user_id' => null,
         ]);
         if (!$task instanceof SmsDeliveryTaskRecord) {
             throw new \RuntimeException('Задание не найдено');
@@ -167,10 +180,10 @@ final class SmsDeliveryService
         return $this->taskData($task);
     }
 
-    public function pendingTasks(array $publicKeys): array
+    public function pendingTasks(array $publicKeys, ?int $userId = null): array
     {
         $publicKeys = array_values(array_unique(array_filter(array_map('intval', $publicKeys))));
-        if ($publicKeys === []) {
+        if ($publicKeys === [] && $userId === null) {
             return [];
         }
 
@@ -178,7 +191,8 @@ final class SmsDeliveryService
         return array_map(
             fn(SmsDeliveryTaskRecord $task): array => $this->taskData($task),
             SmsDeliveryTaskRecord::find()
-                ->where(['public_key' => $publicKeys, 'status' => [self::STATUS_QUEUED, self::STATUS_NOTIFIED]])
+                ->where($this->taskScope($publicKeys, $userId))
+                ->andWhere(['status' => [self::STATUS_QUEUED, self::STATUS_NOTIFIED]])
                 ->andWhere(['>', 'expires_at', date('Y-m-d H:i:s')])
                 ->orderBy(['created_at' => SORT_ASC, 'id' => SORT_ASC])
                 ->limit(100)
@@ -201,7 +215,8 @@ final class SmsDeliveryService
     public function markSmsOpened(int $taskId, int $userId, array $publicKeys): array
     {
         $task = SmsDeliveryTaskRecord::find()
-            ->where(['id' => $taskId, 'public_key' => array_map('intval', $publicKeys)])
+            ->where(['id' => $taskId])
+            ->andWhere($this->taskScope($publicKeys, $userId))
             ->one();
         if (!$task instanceof SmsDeliveryTaskRecord) {
             throw new \RuntimeException('Задание не найдено');
@@ -220,12 +235,83 @@ final class SmsDeliveryService
             $this->event($taskId, self::STATUS_SMS_OPENED, ['userId' => $userId]);
 
             $project = SmsDeliveryProjectRecord::findOne(['public_key' => (int)$task->public_key]);
-            if ($project instanceof SmsDeliveryProjectRecord) {
+            if ($task->recipient_user_id === null && $project instanceof SmsDeliveryProjectRecord) {
                 $this->sendCallback($project, $task);
             }
         }
 
         return $this->taskData($task);
+    }
+
+    public function queueRegistrationCode(int $ownerId, int $recipientId, string $phone, string $code, string $ip): SmsDeliveryTaskRecord
+    {
+        $ipHash = $ip === '' ? null : hash('sha256', 'registration:' . $ip);
+        $recent = SmsDeliveryTaskRecord::find()->where(['not', ['recipient_user_id' => null]])
+            ->andWhere(['>=', 'created_at', date('Y-m-d H:i:s', time() - 3600)]);
+        if ((clone $recent)->andWhere(['recipient_user_id' => $recipientId])->count() >= 30
+            || (clone $recent)->andWhere(['phone' => $phone])->count() >= 3
+            || ($ipHash !== null && (clone $recent)->andWhere(['request_ip_hash' => $ipHash])->count() >= 12)) {
+            throw new \DomainException('Слишком много запросов. Укажите номер позже.');
+        }
+        $task = new SmsDeliveryTaskRecord([
+            'public_key' => $ownerId,
+            'recipient_user_id' => $recipientId,
+            'request_id' => 'registration:' . bin2hex(random_bytes(16)),
+            'phone' => $phone,
+            'sms_text' => 'Код подтверждения номера SiteWidget: ' . $code,
+            'status' => self::STATUS_QUEUED,
+            'expires_at' => date('Y-m-d H:i:s', time() + 300),
+            'request_ip_hash' => $ipHash,
+            'created_at' => date('Y-m-d H:i:s'),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        if (!$task->save(false)) {
+            throw new \RuntimeException('Could not queue registration code');
+        }
+        return $task;
+    }
+
+    public function processRegistrationPushes(): int
+    {
+        $recipient = (int)($_ENV['SIGNUP_SMS_RECIPIENT_USER_ID'] ?? 0);
+        if ($recipient <= 0 || !$this->pushSender->isConfigured()) {
+            return 0;
+        }
+        $tokens = $this->pushDevices->activeTokensForUsers([$recipient]);
+        if ($tokens === []) {
+            return 0;
+        }
+        $scope = ['recipient_user_id' => $recipient, 'status' => self::STATUS_QUEUED];
+        $tasks = SmsDeliveryTaskRecord::find()->where($scope)
+            ->andWhere(['>', 'expires_at', date('Y-m-d H:i:s')])->orderBy('id')->limit(3)->all();
+        $title = 'Нужно отправить SMS-код';
+        $body = 'Подтверждение номера нового владельца SiteWidget';
+        $notified = 0;
+        foreach ($tasks as $task) {
+            if (SmsDeliveryTaskRecord::updateAll(['status' => self::STATUS_NOTIFIED], $scope + ['id' => $task->id]) !== 1) {
+                continue;
+            }
+            foreach ($tokens as $token) {
+                try {
+                    $this->pushSender->sendToToken($token, $title, $body, [
+                        'type' => 'sms.delivery', 'sms_task_id' => (string)$task->id, 'title' => $title, 'body' => $body,
+                    ]);
+                } catch (\Throwable) {
+                    Yii::warning('Registration SMS push failed for task ' . (int)$task->id, __METHOD__);
+                }
+            }
+            $notified++;
+        }
+        return $notified;
+    }
+
+    private function taskScope(array $publicKeys, ?int $userId): array
+    {
+        $projectTasks = ['public_key' => array_map('intval', $publicKeys), 'recipient_user_id' => null];
+        $recipient = (int)($_ENV['SIGNUP_SMS_RECIPIENT_USER_ID'] ?? 0);
+        return $recipient > 0 && $userId === $recipient
+            ? ['or', $projectTasks, ['recipient_user_id' => $recipient]]
+            : $projectTasks;
     }
 
     private function projectByToken(string $token): SmsDeliveryProjectRecord
@@ -270,12 +356,12 @@ final class SmsDeliveryService
     private function assertRateLimits(int $publicKey, string $phone, string $remoteAddress): void
     {
         $tenMinutesAgo = date('Y-m-d H:i:s', time() - 600);
-        if ((int)SmsDeliveryTaskRecord::find()->where(['public_key' => $publicKey, 'phone' => $phone])->andWhere(['>=', 'created_at', $tenMinutesAgo])->count() >= 5) {
+        if ((int)SmsDeliveryTaskRecord::find()->where(['public_key' => $publicKey, 'phone' => $phone, 'recipient_user_id' => null])->andWhere(['>=', 'created_at', $tenMinutesAgo])->count() >= 5) {
             throw new \OverflowException('Слишком много запросов для этого номера');
         }
         if ($remoteAddress !== '') {
             $hash = hash('sha256', $publicKey . ':' . $remoteAddress);
-            if ((int)SmsDeliveryTaskRecord::find()->where(['public_key' => $publicKey, 'request_ip_hash' => $hash])->andWhere(['>=', 'created_at', $tenMinutesAgo])->count() >= 30) {
+            if ((int)SmsDeliveryTaskRecord::find()->where(['public_key' => $publicKey, 'request_ip_hash' => $hash, 'recipient_user_id' => null])->andWhere(['>=', 'created_at', $tenMinutesAgo])->count() >= 30) {
                 throw new \OverflowException('Слишком много запросов с этого адреса');
             }
         }
@@ -301,7 +387,7 @@ final class SmsDeliveryService
             $task->save(false, ['status', 'updated_at']);
             $this->event((int)$task->id, self::STATUS_EXPIRED);
             $project = SmsDeliveryProjectRecord::findOne(['public_key' => (int)$task->public_key]);
-            if ($project instanceof SmsDeliveryProjectRecord) {
+            if ($task->recipient_user_id === null && $project instanceof SmsDeliveryProjectRecord) {
                 $this->sendCallback($project, $task);
             }
         }
@@ -315,7 +401,7 @@ final class SmsDeliveryService
             'id' => (int)$task->id,
             'requestId' => (string)$task->request_id,
             'projectPublicKey' => (int)$task->public_key,
-            'projectName' => $this->projectName((int)$task->public_key),
+            'projectName' => $task->recipient_user_id === null ? $this->projectName((int)$task->public_key) : 'Регистрация SiteWidget',
             'phone' => (string)$task->phone,
             'text' => (string)$task->sms_text,
             'status' => (string)$task->status,
@@ -341,7 +427,7 @@ final class SmsDeliveryService
 
     private function statusCounts(int $publicKey): array
     {
-        $rows = SmsDeliveryTaskRecord::find()->select(['status', 'count' => new \yii\db\Expression('COUNT(*)')])->where(['public_key' => $publicKey])->groupBy('status')->asArray()->all();
+        $rows = SmsDeliveryTaskRecord::find()->select(['status', 'count' => new \yii\db\Expression('COUNT(*)')])->where(['public_key' => $publicKey, 'recipient_user_id' => null])->groupBy('status')->asArray()->all();
         $counts = [];
         foreach ($rows as $row) {
             $counts[(string)$row['status']] = (int)$row['count'];

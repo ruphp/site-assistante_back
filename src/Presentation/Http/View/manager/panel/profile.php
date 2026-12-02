@@ -1,14 +1,17 @@
 <?php
 
 use app\Presentation\Http\Form\ManagerOwnerContactForm;
+use app\Modules\Support\Application\Bot\TelegramManagerBotService;
 use yii\helpers\Html;
 
 /** @var ManagerOwnerContactForm $form */
 /** @var \app\Infrastructure\YiiActiveRecord\Users $accountUser */
 /** @var string|null $avatarUrl */
 /** @var string $telegramCode */
+/** @var bool $telegramLinked */
 
 $this->title = 'Моя карточка менеджера';
+$telegramEnabled = TelegramManagerBotService::enabled();
 ?>
 <div class="uk-container uk-margin">
     <h3>Личный кабинет</h3>
@@ -55,12 +58,14 @@ $this->title = 'Моя карточка менеджера';
                 <?= Html::activeLabel($form, 'phone', ['class' => 'uk-form-label']) ?>
                 <?= Html::activeTextInput($form, 'phone', ['class' => 'uk-input']) ?>
             </div>
+            <?php if ($telegramEnabled): ?>
             <div class="uk-width-1-3@s">
-                <?= Html::activeLabel($form, 'telegram', ['class' => 'uk-form-label']) ?>
+                <?= Html::activeLabel($form, 'telegram', ['label' => 'Контакт в Telegram', 'class' => 'uk-form-label']) ?>
                 <?= Html::activeTextInput($form, 'telegram', ['class' => 'uk-input']) ?>
             </div>
+            <?php endif; ?>
             <div class="uk-width-1-3@s">
-                <?= Html::activeLabel($form, 'maxContact', ['class' => 'uk-form-label']) ?>
+                <?= Html::activeLabel($form, 'maxContact', ['label' => 'Контакт в MAX', 'class' => 'uk-form-label']) ?>
                 <?= Html::activeTextInput($form, 'maxContact', ['class' => 'uk-input']) ?>
             </div>
         </div>
@@ -70,14 +75,42 @@ $this->title = 'Моя карточка менеджера';
         <?= Html::endForm() ?>
     </div>
 
+    <?php if ($telegramEnabled): ?>
     <div class="uk-card uk-card-default uk-card-body uk-margin">
         <h4>Telegram</h4>
-        <p>Подключите бота, чтобы получать обращения и отвечать из Telegram.</p>
-        <?= Html::a('Подключить @SiteWidgetBot', 'https://t.me/SiteWidgetBot?start=' . rawurlencode($telegramCode), [
+        <p><?= $telegramLinked ? 'Telegram подключён' : 'Подключите бота, чтобы получать обращения и отвечать из Telegram.' ?></p>
+        <?= Html::a($telegramLinked ? 'Открыть бота' : 'Подключить @SiteWidgetBot', 'https://t.me/SiteWidgetBot'
+            . ($telegramLinked ? '' : '?start=' . rawurlencode($telegramCode)), [
             'class' => 'uk-button uk-button-default',
             'target' => '_blank',
             'rel' => 'noopener noreferrer',
         ]) ?>
-        <div class="uk-text-meta uk-margin-small-top">Ссылка действует 30 минут.</div>
+        <?php if (!$telegramLinked): ?>
+            <div class="uk-text-meta uk-margin-small-top">Ссылка действует 30 минут.</div>
+        <?php endif; ?>
     </div>
+    <?php endif; ?>
+    <?php if ($maxBot['visible']): ?>
+    <div class="uk-card uk-card-default uk-card-body uk-margin">
+        <h4>MAX</h4>
+        <?php if ($maxBot['linked']): ?>
+            <p>MAX подключён</p>
+            <?= Html::beginForm('/manager/profile', 'post') ?>
+            <?= Html::submitButton('Отключить MAX', ['name' => 'unlinkMax', 'value' => '1', 'class' => 'uk-button uk-button-default']) ?>
+            <?= Html::endForm() ?>
+        <?php else: ?>
+            <?= Html::a('Подключить MAX', $maxBot['url'], [
+                'class' => 'uk-button uk-button-default', 'target' => '_blank', 'rel' => 'noopener noreferrer',
+            ]) ?>
+            <div class="uk-text-meta uk-margin-small-top">Ссылка действует 10 минут.</div>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
+    <hr>
+    <?php if ($showSignupPhone ?? false): ?>
+        <?= Html::a('Подтверждение номера', '/account/phone', ['class' => 'uk-button uk-button-default uk-margin-bottom']) ?>
+    <?php endif; ?>
+    <h4>Удаление аккаунта</h4>
+    <p>Безвозвратное удаление учётной записи. Перед удалением потребуется ввести email и подтвердить последствия.</p>
+    <?= Html::a('Удалить аккаунт', '/account/delete', ['class' => 'uk-button uk-button-danger']) ?>
 </div>

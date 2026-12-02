@@ -2,14 +2,15 @@
 
 namespace app\Modules\Support\Infrastructure;
 
-use app\Modules\Support\Application\Contract\SupportSettingsRepositoryInterface;
+use app\Modules\Support\Application\Contract\SupportSettingsEditorRepositoryInterface;
+use app\Modules\Support\Application\SupportSettingsSection;
 use app\Modules\Support\Application\Contract\SupportPlanLifecycleRepositoryInterface;
 use app\Modules\Support\Domain\SupportSettings;
 use app\Modules\Support\Domain\SupportPlan;
 use app\Modules\Support\Infrastructure\YiiActiveRecord\SupportSettingsRecord;
 use yii\db\Expression;
 
-final class YiiSupportSettingsRepository implements SupportSettingsRepositoryInterface, SupportPlanLifecycleRepositoryInterface
+final class YiiSupportSettingsRepository implements SupportSettingsEditorRepositoryInterface, SupportPlanLifecycleRepositoryInterface
 {
     public function getForClient(int $publicKey): SupportSettings
     {
@@ -35,8 +36,10 @@ final class YiiSupportSettingsRepository implements SupportSettingsRepositoryInt
             holidaySchedule: $this->json($record->holiday_schedule, []),
             keepWidgetOpenWhenOnline: (bool)$record->keep_widget_open_when_online,
             autoOpenSnoozeMinutes: max(0, (int)$record->auto_open_snooze_minutes),
+            autoOpenOnExit: (bool)($record->getAttribute('auto_open_on_exit') ?? true),
             showBranding: $record->hasAttribute('show_branding') ? (bool)$record->show_branding : true,
             askName: (bool)$record->ask_name,
+            visitorContactFields: $this->json($record->getAttribute('visitor_contact_fields'), []),
             askEmail: (bool)$record->ask_email,
             askPhone: (bool)$record->ask_phone,
             autoReply: (string)$record->auto_reply,
@@ -57,6 +60,37 @@ final class YiiSupportSettingsRepository implements SupportSettingsRepositoryInt
     {
         $this->refreshSchema();
         $record = SupportSettingsRecord::findOne(['public_key' => $settings->publicKey]) ?? new SupportSettingsRecord();
+        $this->fillRecord($record, $settings);
+
+        return $record->save(false);
+    }
+
+    public function saveSection(SupportSettings $settings, SupportSettingsSection $section): bool
+    {
+        $this->refreshSchema();
+        $record = new SupportSettingsRecord();
+        $this->fillRecord($record, $settings);
+        $values = $record->getDirtyAttributes();
+        $columns = match ($section) {
+            SupportSettingsSection::Branding => ['show_branding'],
+            SupportSettingsSection::Messages => ['title', 'welcome_message', 'offline_message'],
+            SupportSettingsSection::AutoOpen => ['keep_widget_open_when_online', 'auto_open_snooze_minutes', 'auto_open_on_exit'],
+            SupportSettingsSection::Schedule => [
+                'timezone', 'working_hours', 'work_schedule', 'holiday_schedule',
+                'ask_name', 'ask_email', 'ask_phone', 'visitor_contact_fields',
+            ],
+            SupportSettingsSection::Notifications => ['notify_email', 'notification_emails'],
+        };
+
+        return $record::getDb()->createCommand()->upsert(
+            $record::tableName(),
+            $values,
+            array_intersect_key($values, array_fill_keys($columns, true)),
+        )->execute() > 0;
+    }
+
+    private function fillRecord(SupportSettingsRecord $record, SupportSettings $settings): void
+    {
         $record->public_key = $settings->publicKey;
         $record->plan = $settings->plan;
         $record->plan_expires_at = $settings->planExpiresAt;
@@ -71,10 +105,16 @@ final class YiiSupportSettingsRepository implements SupportSettingsRepositoryInt
         $record->holiday_schedule = $settings->holidaySchedule;
         $record->keep_widget_open_when_online = $settings->keepWidgetOpenWhenOnline ? 1 : 0;
         $record->auto_open_snooze_minutes = max(0, $settings->autoOpenSnoozeMinutes);
+        if ($record->hasAttribute('auto_open_on_exit')) {
+            $record->auto_open_on_exit = $settings->autoOpenOnExit;
+        }
         if ($record->hasAttribute('show_branding')) {
             $record->show_branding = $settings->showBranding ? 1 : 0;
         }
         $record->ask_name = $settings->askName ? 1 : 0;
+        if ($record->hasAttribute('visitor_contact_fields')) {
+            $record->visitor_contact_fields = json_encode((object)$settings->visitorContactFields, JSON_THROW_ON_ERROR);
+        }
         $record->ask_email = $settings->askEmail ? 1 : 0;
         $record->ask_phone = $settings->askPhone ? 1 : 0;
         $record->auto_reply = $settings->autoReply;
@@ -88,8 +128,6 @@ final class YiiSupportSettingsRepository implements SupportSettingsRepositoryInt
         $record->max_api_url = $settings->maxApiUrl;
         $record->max_bot_token = $settings->maxBotToken;
         $record->max_chat_id = $settings->maxChatId;
-
-        return $record->save(false);
     }
 
     public function startTrial(int $publicKey, int $days = 10): bool

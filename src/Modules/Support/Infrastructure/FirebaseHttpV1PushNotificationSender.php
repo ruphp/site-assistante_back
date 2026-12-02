@@ -17,18 +17,23 @@ final class FirebaseHttpV1PushNotificationSender implements SupportPushNotificat
             && $this->env('FIREBASE_PRIVATE_KEY') !== '';
     }
 
-    public function sendToToken(string $token, string $title, string $body, array $data = []): void
+    public function sendToToken(string $token, string $title, string $body, array $data = []): bool
+    {
+        return $this->sendToTokenWithResult($token, $title, $body, $data);
+    }
+
+    public function sendToTokenWithResult(string $token, string $title, string $body, array $data = []): bool
     {
         $token = trim($token);
         $title = trim($title);
         $body = trim($body);
 
         if ($token === '' || $title === '' || $body === '') {
-            return;
+            return false;
         }
 
         if (!$this->isConfigured()) {
-            return;
+            return false;
         }
 
         $projectId = $this->env('FIREBASE_PROJECT_ID');
@@ -37,7 +42,7 @@ final class FirebaseHttpV1PushNotificationSender implements SupportPushNotificat
 
         $accessToken = $this->accessToken($clientEmail, $privateKey);
         if ($accessToken === '') {
-            return;
+            return false;
         }
 
         $payload = [
@@ -73,8 +78,10 @@ final class FirebaseHttpV1PushNotificationSender implements SupportPushNotificat
                     'token_tail' => substr($token, -12),
                 ], 'support-push');
             }
+            return $response->isOk;
         } catch (\Throwable $e) {
             Yii::warning($e->getMessage(), 'support-push');
+            return false;
         }
     }
 

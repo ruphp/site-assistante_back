@@ -2,6 +2,18 @@
 
 
 $url_rules = [
+    [
+        'pattern' => '/account/phone',
+        'route' => 'account/phone',
+    ],
+    [
+        'pattern' => '/account/delete',
+        'route' => 'account/delete',
+    ],
+    [
+        'pattern' => '/test',
+        'route' => 'site/review-demo',
+    ],
 //////  общее
     [
         'pattern' => '/',
@@ -45,6 +57,10 @@ $url_rules = [
     [
         'pattern' => '/instructions',
         'route' => 'site/instructions',
+    ],
+    [
+        'pattern' => '/support-setup',
+        'route' => 'site/support-setup',
     ],
 
     [
@@ -509,6 +525,7 @@ $url_rules = [
     'POST api/auth/yandex-url' => 'api/auth/yandex-url',
     'POST api/auth/yandex' => 'api/auth/yandex',
     'POST api/telegram/manager/webhook' => 'api/telegram-manager-bot/webhook',
+    'POST api/max/manager/webhook' => 'api/max-manager-bot/webhook',
     'GET api/support/manager/conversations' => 'api/support-manager/conversations',
     'GET api/support/manager/messages' => 'api/support-manager/messages',
     'POST api/support/manager/send-message' => 'api/support-manager/send-message',
@@ -568,6 +585,9 @@ $config = [
         'api/telegram-manager-bot' => [
             'class' => app\Presentation\Http\Controller\api\TelegramManagerBotController::class,
         ],
+        'api/max-manager-bot' => [
+            'class' => app\Presentation\Http\Controller\api\MaxManagerBotController::class,
+        ],
     ],
     'components' => [
         'request' => [
@@ -599,22 +619,7 @@ $config = [
             ],
             'linkAssets' => false,
         ],
-        'mailer' => [
-            'class' => '\yii\symfonymailer\Mailer',
-            'transport' => [
-                'scheme' => 'smtps',
-                'host' => $_ENV['MAIL_HOST'],
-                'username' => $_ENV['MAIL_USER'],
-                'password' => $_ENV['MAIL_PASS'],
-                'port' => 465,
-                'options' => ['ssl' => true],
-            ],
-            'viewPath' => '@app/src/Presentation/Mail/View',
-            'useFileTransport' => false,
-            'messageConfig' => [
-                'from' => [$_ENV['MAIL_USER'] => 'SiteWidget'],
-            ],
-        ],
+        'mailer' => require __DIR__ . '/mailer.php',
         'log' => [
         ],
         'db' => [

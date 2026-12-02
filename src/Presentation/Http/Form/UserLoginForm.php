@@ -23,6 +23,9 @@ class UserLoginForm extends Model
     public function rules()
     { // механизм валидации
         return [
+            ['email', 'filter', 'filter' => static fn($value) => in_array(trim((string)$value), ['test', 'test@test.ru'], true)
+                ? 'rustore-review@sitewidget.ru'
+                : $value],
             ['email', 'required', 'message' => 'Укажите email'],
             ['email', 'email', 'message' => 'email не по формату'],
             ['remember', 'boolean'],

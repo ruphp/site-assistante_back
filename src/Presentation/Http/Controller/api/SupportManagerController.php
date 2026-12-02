@@ -223,7 +223,7 @@ class SupportManagerController extends Controller
                 return $this->errorResponse(401, 'Токен недействителен');
             }
 
-            return ['tasks' => $this->smsDelivery->pendingTasks($this->projectPublicKeysFor($user))];
+            return ['tasks' => $this->smsDelivery->pendingTasks($this->projectPublicKeysFor($user), (int)$user->id)];
         } catch (\Throwable $exception) {
             Yii::error($exception, 'sms-delivery-manager');
             return $this->errorResponse(500, 'Не удалось загрузить SMS-задания');

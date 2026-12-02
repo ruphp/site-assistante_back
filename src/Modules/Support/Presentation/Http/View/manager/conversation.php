@@ -9,6 +9,8 @@ use app\Modules\Support\Presentation\Http\SupportPhoneLinkFormatter;
  * @var array<int, array<string, mixed>> $messages
  */
 
+$activeProject = $this->params['activeProject'] ?? null;
+$projectParam = $activeProject === null ? [] : ['projectId' => $activeProject->id];
 $this->title = 'Диалог поддержки';
 
 $visitorLabel = static function (?array $conversation): string {
@@ -38,12 +40,12 @@ $isArchived = ($conversation['status'] ?? null) === 'closed';
 ?>
 
 <div class="uk-container uk-position-relative">
-    <p><?= Html::a('← К списку диалогов', ['/manager/support/conversations']) ?></p>
+    <p><?= Html::a('← К списку диалогов', ['/manager/support/conversations'] + $projectParam) ?></p>
     <h3>Диалог #<?= Html::encode((string)$conversationId) ?></h3>
     <div id="support-realtime-notice" class="uk-alert-success" uk-alert hidden>
         <p>
             В этом диалоге есть новые сообщения.
-            <?= Html::a('Обновить диалог', ['/manager/support/conversation', 'id' => $conversationId], ['class' => 'uk-button uk-button-small uk-button-primary uk-margin-small-left']) ?>
+            <?= Html::a('Обновить диалог', ['/manager/support/conversation', 'id' => $conversationId] + $projectParam, ['class' => 'uk-button uk-button-small uk-button-primary uk-margin-small-left']) ?>
         </p>
     </div>
     <?php if ($conversation !== null): ?>
@@ -113,7 +115,7 @@ $isArchived = ($conversation['status'] ?? null) === 'closed';
 
     <div class="uk-margin uk-flex uk-flex-gap-small">
         <?php if (!$isArchived): ?>
-            <?= Html::beginForm(['/manager/support/conversation-close'], 'post', ['style' => 'display:inline']) ?>
+            <?= Html::beginForm(['/manager/support/conversation-close'] + $projectParam, 'post', ['style' => 'display:inline']) ?>
                 <?= Html::hiddenInput('id', (string)$conversationId) ?>
                 <?= Html::submitButton('В архив', [
                     'class' => 'uk-button uk-button-default',
@@ -122,7 +124,7 @@ $isArchived = ($conversation['status'] ?? null) === 'closed';
             <?= Html::endForm() ?>
         <?php endif; ?>
 
-        <?= Html::beginForm(['/manager/support/conversation-delete'], 'post', ['style' => 'display:inline']) ?>
+        <?= Html::beginForm(['/manager/support/conversation-delete'] + $projectParam, 'post', ['style' => 'display:inline']) ?>
             <?= Html::hiddenInput('id', (string)$conversationId) ?>
             <?= Html::submitButton('Удалить', [
                 'class' => 'uk-button uk-button-danger',
@@ -132,7 +134,7 @@ $isArchived = ($conversation['status'] ?? null) === 'closed';
     </div>
 
     <?php if (!$isArchived): ?>
-        <?= Html::beginForm('/manager/support/reply', 'post', ['class' => 'uk-form-stacked']) ?>
+        <?= Html::beginForm(['/manager/support/reply'] + $projectParam, 'post', ['class' => 'uk-form-stacked']) ?>
             <?= Html::hiddenInput('conversation_id', (string)$conversationId) ?>
             <div class="uk-margin">
                 <?= Html::label('Ответ оператора', 'support-reply-body', ['class' => 'uk-form-label']) ?>

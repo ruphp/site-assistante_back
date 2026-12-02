@@ -13,6 +13,7 @@ use app\Modules\Support\Application\Dto\StartSupportConversationRequest;
 use app\Modules\Support\Application\Dto\SupportConversationResponse;
 use app\Modules\Support\Application\Exception\SupportLimitExceededException;
 use app\Modules\Support\Domain\SupportPlanLimit;
+use app\Modules\Support\Domain\SupportEntryPoint;
 
 final class StartSupportConversationUseCase implements StartSupportConversationUseCaseInterface
 {
@@ -46,6 +47,17 @@ final class StartSupportConversationUseCase implements StartSupportConversationU
             }
         }
 
+        $firstMessage = trim((string)$request->firstMessage);
+        $isManagerQuestion = $entryPoint?->responseType === SupportEntryPoint::RESPONSE_MANAGER_QUESTION;
+        if (($isManagerQuestion || $request->proactiveReply)
+            && (!$request->proactiveReply || $firstMessage === '' || !$entryPoint?->matchesPromptPath($request->context->pathname))) {
+            throw new \InvalidArgumentException('Proactive question not available');
+        }
+
+        if ($firstMessage !== '' && !$limit->canSendMessage($this->usage->monthlyMessageCount($request->publicKey, $month))) {
+            throw new SupportLimitExceededException('Message monthly limit exceeded');
+        }
+
         $conversation = $this->conversations->create(
             $request->publicKey,
             $request->context,
@@ -53,10 +65,9 @@ final class StartSupportConversationUseCase implements StartSupportConversationU
         );
         $this->usage->incrementConversations($request->publicKey, $month);
 
-        $firstMessage = trim((string)$request->firstMessage);
         if ($firstMessage !== '') {
-            if (!$limit->canSendMessage($this->usage->monthlyMessageCount($request->publicKey, $month))) {
-                throw new SupportLimitExceededException('Message monthly limit exceeded');
+            if ($isManagerQuestion) {
+                $this->messages->addOperatorMessage($request->publicKey, (int)$conversation->id, 0, trim($entryPoint->description));
             }
             $message = $this->messages->addVisitorMessage(
                 $request->publicKey,
@@ -66,7 +77,7 @@ final class StartSupportConversationUseCase implements StartSupportConversationU
             );
             $this->usage->incrementMessages($request->publicKey, $month);
             $this->realtimePublisher->publishMessage($conversation, $message);
-            if ($request->entryPointId === null) {
+            if ($request->entryPointId === null || $request->proactiveReply) {
                 $this->managerNotifier->notifyVisitorMessage($conversation, $message);
             } elseif ($entryPoint !== null && trim($entryPoint->description) !== '') {
                 $reply = $this->messages->addOperatorMessage(

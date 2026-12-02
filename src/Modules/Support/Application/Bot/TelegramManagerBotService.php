@@ -3,6 +3,7 @@
 namespace app\Modules\Support\Application\Bot;
 
 use app\Infrastructure\YiiActiveRecord\Users;
+use app\Modules\Support\Application\Exception\SupportConversationNotFoundException;
 use app\Modules\Support\Application\Exception\SupportLimitExceededException;
 use app\Modules\Support\Application\Service\SupportOperatorProjectAccessService;
 use app\Modules\Support\Application\UseCase\OperatorSupportUseCase;
@@ -12,19 +13,40 @@ use app\Modules\Support\Domain\SupportPhoneNumber;
 use app\Modules\Support\Infrastructure\YiiActiveRecord\SupportProjectRecord;
 use app\Modules\Support\Infrastructure\YiiActiveRecord\SupportTelegramManagerCodeRecord;
 use app\Modules\Support\Infrastructure\YiiActiveRecord\SupportTelegramManagerLinkRecord;
+use app\Modules\Support\Infrastructure\TelegramBotApi;
 use Yii;
-use yii\httpclient\Client;
 
 final class TelegramManagerBotService
 {
+    public static function enabled(): bool
+    {
+        return filter_var($_ENV['TELEGRAM_FEATURE_ENABLED'] ?? true, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    public static function receivesByPolling(): bool
+    {
+        return ($_ENV['TELEGRAM_MANAGER_RECEIVE_MODE'] ?? 'webhook') === 'polling';
+    }
+
     public function __construct(
         private readonly OperatorSupportUseCase $operatorSupport,
         private readonly SupportOperatorProjectAccessService $projectAccess,
     ) {
     }
 
+    public function isLinked(int $userId, int $publicKey): bool
+    {
+        return self::enabled() && SupportTelegramManagerLinkRecord::find()
+            ->where(['user_id' => $userId, 'public_key' => $publicKey, 'is_active' => 1])
+            ->exists();
+    }
+
     public function createLinkCode(int $userId, int $publicKey): string
     {
+        if (!self::enabled()) {
+            return '';
+        }
+
         SupportTelegramManagerCodeRecord::updateAll(
             ['used_at' => new \yii\db\Expression('NOW()')],
             ['user_id' => $userId, 'public_key' => $publicKey, 'used_at' => null],
@@ -46,6 +68,10 @@ final class TelegramManagerBotService
 
     public function handleUpdate(array $update): void
     {
+        if (!self::enabled()) {
+            return;
+        }
+
         if (isset($update['callback_query']) && is_array($update['callback_query'])) {
             $this->handleCallback($update['callback_query']);
             return;
@@ -58,6 +84,10 @@ final class TelegramManagerBotService
 
     public function notifyVisitorMessage(SupportConversation $conversation, SupportMessage $message): void
     {
+        if (!self::enabled()) {
+            return;
+        }
+
         $links = $this->activeLinksForClient($conversation->publicKey);
         if ($links === []) {
             return;
@@ -167,6 +197,19 @@ final class TelegramManagerBotService
         }
 
         if ($action === 'reply') {
+            try {
+                $conversation = $this->operatorSupport->conversationForPublicKeys(
+                    $this->projectAccess->publicKeysForOperator((int)$link->public_key, (int)$link->user_id),
+                    $conversationId,
+                )->conversation;
+            } catch (\RuntimeException) {
+                $this->answerCallback($callbackId, 'Диалог недоступен');
+                return;
+            }
+            if ($conversation->status !== SupportConversation::STATUS_OPEN) {
+                $this->answerCallback($callbackId, 'Диалог уже закрыт');
+                return;
+            }
             $link->pending_conversation_id = $conversationId;
             $link->updated_at = new \yii\db\Expression('NOW()');
             $link->save(false, ['pending_conversation_id', 'updated_at']);
@@ -175,6 +218,7 @@ final class TelegramManagerBotService
             return;
         }
 
+        $this->answerCallback($callbackId, 'Действие недоступно');
     }
 
     private function handleReplyCommand(string $chatId, string $text): void
@@ -196,21 +240,50 @@ final class TelegramManagerBotService
     private function replyToConversation(SupportTelegramManagerLinkRecord $link, int $conversationId, string $body): void
     {
         try {
-            $this->operatorSupport->replyForPublicKeys(
+            $message = $this->operatorSupport->replyForPublicKeys(
                 $this->projectAccess->publicKeysForOperator((int)$link->public_key, (int)$link->user_id),
                 $conversationId,
                 (int)$link->user_id,
                 $body,
             );
-            $link->pending_conversation_id = null;
-            $link->updated_at = new \yii\db\Expression('NOW()');
-            $link->save(false, ['pending_conversation_id', 'updated_at']);
-            $this->sendMessage((string)$link->chat_id, 'Ответ отправлен в диалог #' . $conversationId . '.');
         } catch (SupportLimitExceededException) {
             $this->sendMessage((string)$link->chat_id, 'Лимит ответов на сегодня исчерпан. Нужно обновить тариф или дождаться следующего дня.');
+            return;
+        } catch (SupportConversationNotFoundException) {
+            $this->sendMessage((string)$link->chat_id, 'Диалог недоступен.');
+            return;
         } catch (\Throwable $e) {
-            Yii::error($e->getMessage(), 'telegram-manager-bot');
-            $this->sendMessage((string)$link->chat_id, 'Не удалось отправить ответ. Проверьте, что диалог открыт.');
+            $this->logReplyIssue('reply_outcome_unknown', $conversationId, $e::class);
+            $this->sendMessage((string)$link->chat_id, 'Не удалось подтвердить отправку. Проверьте диалог перед повторной отправкой.');
+            return;
+        }
+
+        try {
+            $link->pending_conversation_id = null;
+            $link->updated_at = new \yii\db\Expression('NOW()');
+            if (!$link->save(false, ['pending_conversation_id', 'updated_at'])) {
+                $this->logReplyIssue('pending_reply_cleanup_failed', $conversationId);
+            }
+        } catch (\Throwable $e) {
+            $this->logReplyIssue('pending_reply_cleanup_failed', $conversationId, $e::class);
+        }
+
+        try {
+            if (!$this->sendMessage((string)$link->chat_id, 'Ответ отправлен в диалог #' . $conversationId . '.')) {
+                $this->logReplyIssue('reply_confirmation_failed', $conversationId, 'message_id=' . $message->id);
+            }
+        } catch (\Throwable $e) {
+            $this->logReplyIssue('reply_confirmation_failed', $conversationId, $e::class);
+        }
+    }
+
+    private function logReplyIssue(string $event, int $conversationId, string $detail = ''): void
+    {
+        $line = trim(sprintf('event=%s conversation_id=%d %s', $event, $conversationId, $detail));
+        if (Yii::$app instanceof \yii\console\Application) {
+            error_log('telegram-manager-bot ' . $line);
+        } else {
+            Yii::error($line, 'telegram-manager-bot');
         }
     }
 
@@ -381,14 +454,8 @@ final class TelegramManagerBotService
         ];
     }
 
-    private function sendMessage(string $chatId, string $text, array $replyMarkup = []): void
+    private function sendMessage(string $chatId, string $text, array $replyMarkup = []): bool
     {
-        $token = trim((string)($_ENV['TELEGRAM_MANAGER_BOT_TOKEN'] ?? ''));
-        if ($token === '') {
-            Yii::warning('TELEGRAM_MANAGER_BOT_TOKEN is empty', 'telegram-manager-bot');
-            return;
-        }
-
         $data = [
             'chat_id' => $chatId,
             'text' => $text,
@@ -396,40 +463,21 @@ final class TelegramManagerBotService
         ];
 
         if ($replyMarkup !== []) {
-            $data['reply_markup'] = json_encode($replyMarkup, JSON_UNESCAPED_UNICODE);
+            $data['reply_markup'] = $replyMarkup;
         }
 
-        try {
-            (new Client())->createRequest()
-                ->setMethod('POST')
-                ->setUrl('https://api.telegram.org/bot' . $token . '/sendMessage')
-                ->setData($data)
-                ->setOptions(['timeout' => 5])
-                ->send();
-        } catch (\Throwable $e) {
-            Yii::error($e->getMessage(), 'telegram-manager-bot');
-        }
+        return (new TelegramBotApi())->call('sendMessage', $data) !== null;
     }
 
     private function answerCallback(string $callbackId, string $text): void
     {
-        $token = trim((string)($_ENV['TELEGRAM_MANAGER_BOT_TOKEN'] ?? ''));
-        if ($token === '' || $callbackId === '') {
+        if ($callbackId === '') {
             return;
         }
 
-        try {
-            (new Client())->createRequest()
-                ->setMethod('POST')
-                ->setUrl('https://api.telegram.org/bot' . $token . '/answerCallbackQuery')
-                ->setData([
-                    'callback_query_id' => $callbackId,
-                    'text' => $text,
-                ])
-                ->setOptions(['timeout' => 5])
-                ->send();
-        } catch (\Throwable $e) {
-            Yii::error($e->getMessage(), 'telegram-manager-bot');
-        }
+        (new TelegramBotApi())->call('answerCallbackQuery', [
+            'callback_query_id' => $callbackId,
+            'text' => $text,
+        ]);
     }
 }

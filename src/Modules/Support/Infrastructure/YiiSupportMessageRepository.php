@@ -65,7 +65,7 @@ final class YiiSupportMessageRepository implements SupportMessageRepositoryInter
             if ($operator instanceof Users) {
                 $senderName = trim((string)($operator->operator_display_name ?? '')) ?: 'Менеджер';
                 $avatarPath = trim((string)($operator->avatar_path ?? ''));
-                $senderAvatarUrl = $avatarPath === '' ? null : rtrim(Yii::$app->request->hostInfo, '/') . '/' . ltrim($avatarPath, '/');
+                $senderAvatarUrl = $avatarPath === '' ? null : rtrim(Yii::$app->urlManager->getHostInfo(), '/') . '/' . ltrim($avatarPath, '/');
             }
         }
 

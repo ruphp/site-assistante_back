@@ -30,7 +30,7 @@ final class TelegramManagerBotController extends Controller
         }
 
         $payload = json_decode(Yii::$app->request->getRawBody(), true);
-        if (is_array($payload)) {
+        if (is_array($payload) && !TelegramManagerBotService::receivesByPolling()) {
             $this->bot->handleUpdate($payload);
         }
 
@@ -41,7 +41,7 @@ final class TelegramManagerBotController extends Controller
     {
         $secret = trim((string)($_ENV['TELEGRAM_MANAGER_BOT_SECRET'] ?? ''));
         if ($secret === '') {
-            return true;
+            return false;
         }
 
         $header = Yii::$app->request->headers->get('X-Telegram-Bot-Api-Secret-Token', '');

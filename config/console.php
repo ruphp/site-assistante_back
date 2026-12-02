@@ -18,6 +18,10 @@ $config = [
         ],
         'log'   => [
         ],
+        'mailer' => require __DIR__ . '/mailer.php',
+        'urlManager' => [
+            'hostInfo' => $_ENV['APP_PUBLIC_BASE_URL'] ?? 'https://sitewidget.ru',
+        ],
         'db'           => [
             'class' => 'yii\db\Connection',
             'driverName' => $_ENV['DB_DIVER_NAME'],

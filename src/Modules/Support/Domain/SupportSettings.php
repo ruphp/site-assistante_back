@@ -34,7 +34,19 @@ final class SupportSettings
         public readonly string $maxApiUrl = 'https://platform-api.max.ru',
         public readonly string $maxBotToken = '',
         public readonly string $maxChatId = '',
+        public readonly array $visitorContactFields = [],
+        public readonly bool $autoOpenOnExit = true,
     ) {
+    }
+
+    public function requestsVisitorContact(string $field): bool
+    {
+        return $this->visitorContactFields[$field] ?? match ($field) {
+            'name' => $this->askName,
+            'email' => $this->askEmail,
+            'phone' => $this->askPhone,
+            default => false,
+        };
     }
 
     public function withPlan(string $plan, ?string $planExpiresAt = null): self
@@ -56,8 +68,10 @@ final class SupportSettings
             holidaySchedule: $this->holidaySchedule,
             keepWidgetOpenWhenOnline: $this->keepWidgetOpenWhenOnline,
             autoOpenSnoozeMinutes: $this->autoOpenSnoozeMinutes,
+            autoOpenOnExit: $this->autoOpenOnExit,
             showBranding: $this->showBranding,
             askName: $this->askName,
+            visitorContactFields: $this->visitorContactFields,
             askEmail: $this->askEmail,
             askPhone: $this->askPhone,
             autoReply: $this->autoReply,

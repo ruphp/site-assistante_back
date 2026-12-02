@@ -466,11 +466,13 @@ ul.ticket-messages-list {
 
 .sw-header.is-sticky .sw-header__logo-text,
 .sw-header.is-sticky .sw-header__nav a,
+.sw-header.is-sticky .sw-header__nav-button,
 .sw-header.is-sticky .sw-header__user {
     color: #fff;
 }
 
-.sw-header.is-sticky .sw-header__nav a:hover {
+.sw-header.is-sticky .sw-header__nav a:hover,
+.sw-header.is-sticky .sw-header__nav-button:hover {
     color: var(--sw-warm);
 }
 
@@ -560,15 +562,56 @@ ul.ticket-messages-list {
     font-size: 15px;
 }
 
-.sw-header__nav a {
+.sw-header__nav a,
+.sw-header__nav-button {
     color: var(--sw-muted);
     text-decoration: none;
     white-space: nowrap;
     transition: color .15s;
 }
 
-.sw-header__nav a:hover {
+.sw-header__nav-button {
+    background: transparent;
+    border: 0;
+    font: inherit;
+    padding: 0;
+    cursor: pointer;
+}
+
+.sw-header__nav a:hover,
+.sw-header__nav-button:hover {
     color: var(--sw-base);
+}
+
+.sw-support-settings-nav.uk-subnav > li > a {
+    color: var(--sw-base);
+    text-transform: none;
+}
+
+.sw-support-settings-nav.uk-subnav > .uk-active > a {
+    background: var(--sw-primary);
+    color: #fff;
+}
+
+@media (max-width: 639px) {
+    .sw-support-settings-nav.uk-subnav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+        margin-left: 0;
+    }
+
+    .sw-support-settings-nav.uk-subnav > li {
+        padding-left: 0;
+    }
+
+    .sw-support-settings-nav.uk-subnav > li > a {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        width: 100%;
+        min-height: 44px;
+    }
 }
 
 .sw-header__nav-dropdown {
@@ -597,6 +640,32 @@ ul.ticket-messages-list {
     transition: background .15s, color .15s;
 }
 
+.sw-header__account .sw-header__nav-dropdown a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.sw-header__account-projects a {
+    padding-left: 28px;
+}
+
+.sw-header__nav-dropdown .sw-header__account-logout {
+    display: none;
+}
+
+.sw-header__nav .sw-header__nav-current,
+.sw-header__account-toggle.sw-header__nav-current,
+#offcanvas .sw-header__nav-current {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+}
+
+.sw-header__nav-dropdown a[aria-current="true"],
+#offcanvas .uk-nav-sub a[aria-current="true"] {
+    background: rgba(255, 255, 255, .12);
+    color: var(--sw-warm) !important;
+}
+
 .sw-header__nav-dropdown a:hover,
 .sw-header__nav-dropdown a:focus {
     background: rgba(255, 255, 255, .08);
@@ -613,6 +682,20 @@ ul.ticket-messages-list {
     align-items: center;
     gap: 10px;
     flex-shrink: 0;
+}
+
+.sw-header__account-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    font-size: 14px;
+}
+
+.sw-header__account-name {
+    max-width: 145px;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .sw-header__user {
@@ -695,6 +778,30 @@ ul.ticket-messages-list {
     bottom: 11px;
 }
 
+.sw-header--project .sw-header__inner {
+    max-width: 1280px;
+}
+
+.sw-header--project .sw-header__nav {
+    gap: 16px;
+}
+
+.sw-header--project .sw-header__user {
+    max-width: 145px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 1190px) {
+    .sw-header--project .sw-header__nav {
+        display: none;
+    }
+
+    .sw-header--project .sw-header__burger {
+        display: flex;
+    }
+}
+
 @media (max-width: 690px) {
     .sw-header__inner {
         padding: 0 16px;
@@ -719,6 +826,30 @@ ul.ticket-messages-list {
 
     .sw-header__user {
         display: none;
+    }
+
+    .sw-header__account.uk-inline {
+        position: static;
+    }
+
+    .sw-header__account-name {
+        max-width: clamp(48px, calc(100vw - 232px), 145px);
+    }
+
+    .sw-header__logout--desktop {
+        display: none;
+    }
+
+    .sw-header__nav-dropdown .sw-header__account-logout {
+        display: block;
+    }
+
+    .sw-header__account .sw-header__nav-dropdown {
+        top: 100% !important;
+        right: 16px;
+        left: auto !important;
+        width: min(240px, calc(100vw - 32px));
+        min-width: 0;
     }
 }
 
@@ -1503,7 +1634,7 @@ ul.ticket-messages-list {
 }
 
 .site-landing__business span {
-    color: #E8E4FF;
+    color: #655e76;
     line-height: 1.5;
 }
 

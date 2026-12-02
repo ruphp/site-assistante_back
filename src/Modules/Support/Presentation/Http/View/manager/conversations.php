@@ -9,7 +9,9 @@ use app\Modules\Support\Presentation\Http\SupportPhoneLinkFormatter;
  * @var string $status
  */
 
-$this->title = 'Диалоги поддержки';
+$activeProject = $this->params['activeProject'] ?? null;
+$projectParam = $activeProject === null ? [] : ['projectId' => $activeProject->id];
+$this->title = $activeProject === null ? 'Все диалоги' : 'Диалоги поддержки';
 $waitingLabels = [
     'green' => 'Ждет ответа',
     'yellow' => 'Скоро минута',
@@ -58,20 +60,20 @@ $visitorLabel = static function (array $conversation): string {
 ?>
 
 <div class="uk-container uk-position-relative">
-    <h3>Диалоги поддержки</h3>
+    <h1 class="uk-h3"><?= Html::encode($this->title) ?></h1>
 
     <div id="support-realtime-notice" class="uk-alert-success" uk-alert hidden>
         <p>
             Есть новые сообщения.
-            <?= Html::a('Обновить список', ['/manager/support/conversations', 'status' => $status], ['class' => 'uk-button uk-button-small uk-button-primary uk-margin-small-left']) ?>
+            <?= Html::a('Обновить список', ['/manager/support/conversations', 'status' => $status] + $projectParam, ['class' => 'uk-button uk-button-small uk-button-primary uk-margin-small-left']) ?>
         </p>
     </div>
 
     <div class="uk-margin">
-        <?= Html::a('Открытые', ['/manager/support/conversations', 'status' => 'open'], [
+        <?= Html::a('Открытые', ['/manager/support/conversations', 'status' => 'open'] + $projectParam, [
             'class' => $status === 'open' ? 'uk-button uk-button-primary' : 'uk-button uk-button-default',
         ]) ?>
-        <?= Html::a('Архив', ['/manager/support/conversations', 'status' => 'closed'], [
+        <?= Html::a('Архив', ['/manager/support/conversations', 'status' => 'closed'] + $projectParam, [
             'class' => $status === 'closed' ? 'uk-button uk-button-primary' : 'uk-button uk-button-default',
         ]) ?>
     </div>
@@ -122,7 +124,7 @@ $visitorLabel = static function (array $conversation): string {
                         <?php endif; ?>
                     </div>
 
-                    <a class="uk-button uk-button-default uk-button-small" href="<?= Url::to(['/manager/support/conversation', 'id' => $conversation['id']]) ?>">
+                    <a class="uk-button uk-button-default uk-button-small" href="<?= Url::to(['/manager/support/conversation', 'id' => $conversation['id']] + $projectParam) ?>">
                         Открыть
                     </a>
                 </article>

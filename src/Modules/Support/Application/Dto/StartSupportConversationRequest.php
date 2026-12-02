@@ -9,6 +9,7 @@ final class StartSupportConversationRequest
         public readonly SupportVisitorContext $context,
         public readonly ?string $firstMessage = null,
         public readonly ?int $entryPointId = null,
+        public readonly bool $proactiveReply = false,
     ) {
     }
 }

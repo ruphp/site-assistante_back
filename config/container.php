@@ -35,6 +35,7 @@ use app\Modules\Support\Application\Contract\SupportMessageRepositoryInterface;
 use app\Modules\Support\Application\Contract\SupportRealtimePublisherInterface;
 use app\Modules\Support\Application\Contract\SupportRealtimeTokenIssuerInterface;
 use app\Modules\Support\Application\Contract\SupportReplyNotifierInterface;
+use app\Modules\Support\Application\Contract\SupportSettingsEditorRepositoryInterface;
 use app\Modules\Support\Application\Contract\SupportSettingsRepositoryInterface;
 use app\Modules\Support\Application\Contract\SupportPlanLifecycleRepositoryInterface;
 use app\Modules\Support\Application\Contract\SupportUsageRepositoryInterface;
@@ -106,6 +107,7 @@ return [
         ClientModuleMenuRepositoryInterface::class => YiiRbacClientModuleMenuRepository::class,
         PanelModuleMetricChartRepositoryInterface::class => YiiPanelModuleMetricChartRepository::class,
         UserAccountServiceInterface::class => YiiUserAccountService::class,
+        SupportSettingsEditorRepositoryInterface::class => YiiSupportSettingsRepository::class,
         SupportSettingsRepositoryInterface::class => YiiSupportSettingsRepository::class,
         SupportPlanLifecycleRepositoryInterface::class => YiiSupportSettingsRepository::class,
         SupportEntryPointRepositoryInterface::class => YiiSupportEntryPointRepository::class,

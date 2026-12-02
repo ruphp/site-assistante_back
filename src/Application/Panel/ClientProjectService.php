@@ -6,6 +6,7 @@ use app\Application\Panel\Dto\ClientProjectView;
 use app\Infrastructure\YiiActiveRecord\Params;
 use app\Infrastructure\YiiActiveRecord\Users;
 use app\Modules\Support\Application\Contract\SupportSettingsRepositoryInterface;
+use app\Modules\Support\Application\Service\SupportOperatorProjectAccessService;
 use app\Modules\Support\Domain\SupportPlanLimit;
 use app\Modules\Support\Domain\SupportSettings;
 use app\Modules\Support\Infrastructure\YiiActiveRecord\SupportProjectRecord;
@@ -15,6 +16,7 @@ final class ClientProjectService
 {
     public function __construct(
         private readonly SupportSettingsRepositoryInterface $supportSettings,
+        private readonly SupportOperatorProjectAccessService $projectAccess,
     ) {
     }
 
@@ -25,34 +27,37 @@ final class ClientProjectService
     {
         $this->ensureDefaultProject($ownerPublicKey);
 
+        return $this->projectsForUser($ownerPublicKey, $ownerPublicKey);
+    }
+
+    /**
+     * @return ClientProjectView[]
+     */
+    public function projectsForUser(int $ownerPublicKey, int $userId): array
+    {
+        $projects = SupportProjectRecord::find()->where([
+            'owner_public_key' => $ownerPublicKey,
+            'enabled' => 1,
+        ]);
+        if ($userId !== $ownerPublicKey) {
+            $projects->andWhere(['id' => $this->projectAccess->projectIdsForOperator($ownerPublicKey, $userId)]);
+        }
+
         return array_map(
             fn(SupportProjectRecord $record): ClientProjectView => $this->map($record),
-            SupportProjectRecord::find()
-                ->where([
-                    'owner_public_key' => $ownerPublicKey,
-                    'enabled' => 1,
-                ])
-                ->orderBy(['is_default' => SORT_DESC, 'id' => SORT_ASC])
-                ->all(),
+            $projects->orderBy(['is_default' => SORT_DESC, 'id' => SORT_ASC])->all(),
         );
     }
 
-    public function activeProject(int $ownerPublicKey, ?int $projectId = null): ClientProjectView
+    public function activeProject(int $ownerPublicKey, int $projectId): ?ClientProjectView
     {
-        $projects = $this->projectsForOwner($ownerPublicKey);
+        $record = SupportProjectRecord::findOne([
+            'id' => $projectId,
+            'owner_public_key' => $ownerPublicKey,
+            'enabled' => 1,
+        ]);
 
-        foreach ($projects as $project) {
-            if ($projectId !== null && $project->id === $projectId) {
-                return $project;
-            }
-        }
-
-        return $projects[0];
-    }
-
-    public function publicKeyForProject(int $ownerPublicKey, ?int $projectId = null): int
-    {
-        return $this->activeProject($ownerPublicKey, $projectId)->publicKey;
+        return $record === null ? null : $this->map($record);
     }
 
     public function ensureOwnerProject(int $ownerPublicKey, string $name = '', string $domain = ''): void
@@ -107,21 +112,6 @@ final class ClientProjectService
     public function projectLimitForOwner(int $ownerPublicKey): SupportPlanLimit
     {
         return SupportPlanLimit::forPlan($this->supportSettings->getForClient($ownerPublicKey)->plan);
-    }
-
-    /**
-     * @return array{projects: ClientProjectView[], activeProject: ClientProjectView, projectLimit: SupportPlanLimit}
-     */
-    public function tabsData(int $ownerPublicKey, ?int $projectId = null): array
-    {
-        $projects = $this->projectsForOwner($ownerPublicKey);
-        $activeProject = $this->activeProject($ownerPublicKey, $projectId);
-
-        return [
-            'projects' => $projects,
-            'activeProject' => $activeProject,
-            'projectLimit' => $this->projectLimitForOwner($ownerPublicKey),
-        ];
     }
 
     private function ensureDefaultProject(int $ownerPublicKey, string $name = '', string $domain = ''): void

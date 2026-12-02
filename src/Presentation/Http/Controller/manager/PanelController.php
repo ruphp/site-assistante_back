@@ -9,11 +9,14 @@ use app\Application\Role\Dto\RoleOperationResult;
 use app\Application\Role\ManagerRoleService;
 use app\Application\Panel\ManageAssistantSettingsService;
 use app\Application\Panel\Metrics\PanelMetricsService;
+use app\Modules\Support\Application\Bot\MaxManagerBotService;
 use app\Modules\Support\Application\Bot\TelegramManagerBotService;
 use app\Modules\Support\Application\Reporting\SupportUsageReportService;
+use app\Modules\Support\Application\SupportSettingsSection;
+use app\Modules\Support\Application\UseCase\ManageSupportSettingsUseCase;
+use app\Modules\Support\Domain\SupportPlanLimit;
 use app\Presentation\Http\Controller\ManagerController;
 use app\Presentation\Http\Form\ManagerOperatorForm;
-use app\Presentation\Http\Form\ManagerOwnerContactForm;
 use Exception;
 use Yii;
 use yii\web\UploadedFile;
@@ -25,6 +28,7 @@ class PanelController extends ManagerController
         $id,
         $module,
         private readonly ManageAssistantSettingsService $assistantSettings,
+        private readonly ManageSupportSettingsUseCase $supportSettings,
         private readonly ManagerRoleService $roles,
         private readonly PanelMetricsService $metrics,
         private readonly ClientPanelMenuService $panelMenu,
@@ -32,6 +36,7 @@ class PanelController extends ManagerController
         private readonly SupportUsageReportService $usageReport,
         private readonly ManagerOperatorService $operators,
         private readonly TelegramManagerBotService $telegramBot,
+        private readonly MaxManagerBotService $maxManagerBot,
         $config = []
     ) {
         parent::__construct($id, $module, $config);
@@ -39,22 +44,25 @@ class PanelController extends ManagerController
 
     public function actionIndex(): Response|string
     {
-        if (!$this->isOwner()) {
-            return $this->redirect('/manager/profile');
-        }
+        $identity = Yii::$app->user->identity;
+        $ownerPublicKey = (int)$identity->getPublicKey();
+        $isOwner = $this->isOwner();
+        $projects = $isOwner
+            ? $this->projects->projectsForOwner($ownerPublicKey)
+            : $this->projects->projectsForUser($ownerPublicKey, (int)$identity->getId());
+        $this->getView()->params['projectMenuProjects'] = $projects;
 
-        $ownerPublicKey = Yii::$app->user->identity->getPublicKey();
-
-        return $this->render('index', $this->projects->tabsData(
-            $ownerPublicKey,
-            (int)Yii::$app->request->get('projectId') ?: null,
-        ));
+        return $this->render('index', compact('projects', 'isOwner'));
     }
 
     public function actionProfile(): Response|string
     {
         $userId = (int)Yii::$app->user->id;
         $ownerPublicKey = (int)Yii::$app->user->identity->getPublicKey();
+        if (MaxManagerBotService::enabled() && Yii::$app->request->isPost && Yii::$app->request->post('unlinkMax') === '1') {
+            $this->maxManagerBot->unlink($userId);
+            return $this->redirect('/manager/profile');
+        }
         $form = $this->operators->profileForm($userId);
 
         if (Yii::$app->request->isPost && $form->load(Yii::$app->request->post())) {
@@ -66,15 +74,21 @@ class PanelController extends ManagerController
             }
         }
 
+        $registration = Yii::$container->get(\app\Application\User\OwnerRegistrationService::class);
+        $telegramLinked = $this->telegramBot->isLinked($userId, $ownerPublicKey);
         return $this->render('profile', [
             'form' => $form,
             'accountUser' => Yii::$app->user->identity,
             'avatarUrl' => $this->operators->profileAvatarUrl($userId),
-            'telegramCode' => $this->telegramBot->createLinkCode($userId, $ownerPublicKey),
+            'telegramLinked' => $telegramLinked,
+            'telegramCode' => $telegramLinked ? '' : $this->telegramBot->createLinkCode($userId, $ownerPublicKey),
+            'maxBot' => $this->maxManagerBot->profile($userId),
+            'showSignupPhone' => $userId === $ownerPublicKey
+                && $registration->smsEnabled() && $registration->phoneStatus($userId)['eligible'],
         ]);
     }
 
-    public function actionProjectCreate(): Response
+    public function actionProjectCreate(): Response|string
     {
         if (Yii::$app->user->isGuest) {
             return $this->redirect('/user/login');
@@ -84,8 +98,15 @@ class PanelController extends ManagerController
         }
         $ownerPublicKey = Yii::$app->user->identity->getPublicKey();
         $projectLimit = $this->projects->projectLimitForOwner($ownerPublicKey);
-        if (count($this->projects->projectsForOwner($ownerPublicKey)) >= $projectLimit->maxProjects) {
-            Yii::$app->session->setFlash('warning', 'Лимит проектов на текущем тарифе исчерпан. Дополнительные проекты доступны на Pro-тарифе.');
+        $canCreateProject = count($this->projects->projectsForOwner($ownerPublicKey)) < $projectLimit->maxProjects;
+        if (!$canCreateProject && $projectLimit->maxProjects < SupportPlanLimit::pro()->maxProjects) {
+            return $this->redirect('/#pricing');
+        }
+        if (!Yii::$app->request->isPost) {
+            return $this->render('project-create', compact('projectLimit', 'canCreateProject'));
+        }
+        if (!$canCreateProject) {
+            Yii::$app->session->setFlash('warning', 'Лимит проектов на текущем тарифе исчерпан.');
 
             return $this->redirect('/manager');
         }
@@ -108,13 +129,16 @@ class PanelController extends ManagerController
             return $this->redirect('/manager/support/conversations');
         }
 
-        $ownerPublicKey = Yii::$app->user->identity->getPublicKey();
-        $projectId = (int)Yii::$app->request->get('projectId') ?: null;
-        $publicKey = $this->projects->publicKeyForProject($ownerPublicKey, $projectId);
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
 
         if (Yii::$app->request->isPost) {
             try {
-                if ($this->assistantSettings->saveDesign($publicKey, Yii::$app->request->post())) {
+                $post = Yii::$app->request->post();
+                $saved = isset($post['SupportSettings'])
+                    ? $this->supportSettings->saveFromPost($publicKey, $post, SupportSettingsSection::Branding)
+                    : $this->assistantSettings->saveDesign($publicKey, $post);
+                if ($saved) {
                     Yii::$app->session->setFlash('success', 'Настройки оформления сохранены');
                     return $this->redirect($this->projectUrl('/manager/designe', $projectId));
                 }
@@ -129,7 +153,7 @@ class PanelController extends ManagerController
         return $this->render(
             'designe',
             $this->assistantSettings->getDesignViewData($publicKey)->toArray()
-            + $this->projects->tabsData($ownerPublicKey, $projectId),
+            + ['activeProject' => $this->activeProject, 'branding' => $this->supportSettings->branding($publicKey)],
         );
     }
 
@@ -142,9 +166,8 @@ class PanelController extends ManagerController
             return $this->redirect('/manager/support/conversations');
         }
 
-        $ownerPublicKey = Yii::$app->user->identity->getPublicKey();
-        $projectId = (int)Yii::$app->request->get('projectId') ?: null;
-        $publicKey = $this->projects->publicKeyForProject($ownerPublicKey, $projectId);
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
 
         if (Yii::$app->request->isPost) {
             if ($this->assistantSettings->saveParams($publicKey, Yii::$app->request->post())) {
@@ -158,7 +181,7 @@ class PanelController extends ManagerController
         return $this->render(
             'settings',
             $this->assistantSettings->getParamsViewData($publicKey)->toArray()
-            + $this->projects->tabsData($ownerPublicKey, $projectId),
+            + ['activeProject' => $this->activeProject],
         );
     }
 
@@ -175,13 +198,9 @@ class PanelController extends ManagerController
 
     public function actionInstructions(): Response|string
     {
-        $ownerPublicKey = Yii::$app->user->identity->getPublicKey();
-        $projectId = (int)Yii::$app->request->get('projectId') ?: null;
-        $publicKey = $this->projects->publicKeyForProject($ownerPublicKey, $projectId);
-
         return $this->render('instructions', [
-            'publicKey' => $publicKey,
-        ] + $this->projects->tabsData($ownerPublicKey, $projectId));
+            'publicKey' => $this->activeProject->publicKey,
+        ]);
     }
 
     public function actionOperators(): Response|string
@@ -246,7 +265,7 @@ class PanelController extends ManagerController
             return $this->redirect('/manager');
         }
 
-        $form = new ManagerOwnerContactForm();
+        $form = $this->operators->ownerContactForm($ownerPublicKey);
         if ($form->load(Yii::$app->request->post())) {
             $form->avatar = UploadedFile::getInstance($form, 'avatar');
         }

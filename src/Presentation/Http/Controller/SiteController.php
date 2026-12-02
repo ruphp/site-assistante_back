@@ -2,6 +2,8 @@
 
 namespace app\Presentation\Http\Controller;
 
+use app\Application\User\OwnerRegistrationService;
+
 use app\Application\Panel\ClientProjectService;
 use app\Application\User\Contract\UserAccountServiceInterface;
 use app\Infrastructure\Security\YandexSmartCaptchaVerifier;
@@ -17,6 +19,12 @@ use yii\web\Response;
 
 class SiteController extends SmartiusController
 {
+    public function actionReviewDemo(): Response
+    {
+        Yii::$app->response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        return $this->redirect('/demo/rustore/index.html');
+    }
+
     public function __construct(
         $id,
         $module,
@@ -136,6 +144,7 @@ HTML;
             }
 
             $this->assignManagerRole($userRecord);
+            $this->recordOwnerRegistration($userRecord);
         }
 
         $userIdentity = UserIdentity::findIdentity($userRecord->id);
@@ -186,6 +195,11 @@ HTML;
     public function actionCmsPlugins(): string
     {
         return $this->render('cms-plugins');
+    }
+
+    public function actionSupportSetup(): string
+    {
+        return $this->render('instructions');
     }
 
     public function actionFaqInstructions(): string
@@ -318,6 +332,8 @@ HTML;
                     return $this->redirect('/login');
                 }
 
+                $this->assignManagerRole($userRecord);
+                $this->recordOwnerRegistration($userRecord);
                 if (!$this->sendJoinNotificationsIfEnabled($userJoinForm)) {
                     Yii::$app->session->setFlash('warning', 'Аккаунт создан, но приветственное письмо не отправилось.', false);
                     return $this->renderJoin($userJoinForm);
@@ -328,7 +344,6 @@ HTML;
                     'Вы успешно зарегистрировались, теперь можете авторизоваться на сайте',
                     false
                 );
-                $this->assignManagerRole($userRecord);
                 return $this->redirect('/login');
             }
             else {
@@ -350,6 +365,7 @@ HTML;
 
         if ($userRecord->confirmEmail()) {
             $this->assignManagerRole($userRecord);
+            $this->recordOwnerRegistration($userRecord);
             Yii::$app->session->setFlash('success', 'Email подтвержден. Теперь можно войти в панель.', false);
 
             return $this->redirect('/login');
@@ -458,12 +474,30 @@ HTML;
 
     private function cabinetUrlForUser(int $userId): string
     {
+        $returnPath = parse_url(Yii::$app->user->getReturnUrl('/'), PHP_URL_PATH);
+        if (in_array($returnPath, ['/account/delete', '/account/phone'], true)) {
+            Yii::$app->user->setReturnUrl('/');
+            return $returnPath;
+        }
         $auth = Yii::$app->authManager;
         if ($auth !== null && $auth->getAssignment('admin', $userId) !== null) {
             return '/admin/clients';
         }
 
         return '/manager';
+    }
+
+    private function recordOwnerRegistration(Users $owner): void
+    {
+        try {
+            $registration = Yii::$container->get(OwnerRegistrationService::class);
+            $registration->recordActivation((int)$owner->id);
+            if ($registration->smsEnabled()) {
+                Yii::$app->user->setReturnUrl('/account/phone');
+            }
+        } catch (\Throwable) {
+            Yii::error('Could not record owner registration for user ' . (int)$owner->id, __METHOD__);
+        }
     }
 
 }

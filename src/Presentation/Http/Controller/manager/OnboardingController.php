@@ -2,7 +2,6 @@
 
 namespace app\Presentation\Http\Controller\manager;
 
-use app\Application\Panel\ClientProjectService;
 use app\Infrastructure\YiiActiveRecord\Roles;
 use app\Modules\Instructions\Infrastructure\YiiActiveRecord\InstructionArticleRecord;
 use app\Modules\Onboarding\Domain\OnboardingPlanLimit;
@@ -38,16 +37,18 @@ final class OnboardingController extends ManagerController
 
     public function actionIndex(): Response|string
     {
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $ownerPublicKey = $this->activeProject->ownerPublicKey;
+        $publicKey = $this->activeProject->publicKey;
         $limit = $this->limit($ownerPublicKey);
         if (!$limit->enabled) {
-            return $this->render('locked', [] + $projects->tabsData($ownerPublicKey, $projectId));
+            return $this->render('locked', ['activeProject' => $this->activeProject]);
         }
 
         return $this->render('index', [
             'onboardings' => OnboardingRecord::find()->where(['public_key' => $publicKey])->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_DESC])->all(),
             'hintsCount' => OnboardingHintRecord::find()->where(['public_key' => $publicKey])->count(),
-        ] + $projects->tabsData($ownerPublicKey, $projectId));
+            'activeProject' => $this->activeProject,
+        ]);
     }
 
     public function actionCreate(): Response|string
@@ -62,7 +63,8 @@ final class OnboardingController extends ManagerController
 
     public function actionDelete(int $id): Response
     {
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
         OnboardingRecord::deleteAll(['id' => $id, 'public_key' => $publicKey]);
         Yii::$app->session->setFlash('success', 'Сценарий удален');
 
@@ -71,7 +73,8 @@ final class OnboardingController extends ManagerController
 
     public function actionSections(int $onboardingId): Response|string
     {
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
         $onboarding = OnboardingRecord::findOne(['id' => $onboardingId, 'public_key' => $publicKey]);
         if (!$onboarding instanceof OnboardingRecord) {
             return $this->redirect($this->projectUrl('/manager/onboarding', $projectId));
@@ -105,13 +108,14 @@ final class OnboardingController extends ManagerController
                 ? []
                 : OnboardingStepRecord::find()->where(['section_id' => $editSection->id])->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC])->all(),
             'urlBindingsEnabled' => $this->limit($publicKey)->urlBindingsEnabled,
-        ] + $projects->tabsData($ownerPublicKey, $projectId));
+            'activeProject' => $this->activeProject,
+        ]);
     }
 
     public function actionSectionDelete(int $id): Response
     {
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
-        $section = OnboardingSectionRecord::findOne($id);
+        $projectId = $this->activeProject->id;
+        $section = $this->sectionForProject($id);
         if ($section instanceof OnboardingSectionRecord) {
             $onboardingId = (int)$section->onboarding_id;
             $section->delete();
@@ -124,12 +128,10 @@ final class OnboardingController extends ManagerController
 
     public function actionSteps(int $sectionId): Response|string
     {
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
-        $section = OnboardingSectionRecord::findOne($sectionId);
-        $onboarding = $section instanceof OnboardingSectionRecord
-            ? OnboardingRecord::findOne(['id' => $section->onboarding_id, 'public_key' => $publicKey])
-            : null;
-        if (!$section instanceof OnboardingSectionRecord || !$onboarding instanceof OnboardingRecord) {
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
+        $section = $this->sectionForProject($sectionId);
+        if ($section === null) {
             return $this->redirect($this->projectUrl('/manager/onboarding', $projectId));
         }
 
@@ -152,19 +154,20 @@ final class OnboardingController extends ManagerController
         }
 
         return $this->render('steps', [
-            'onboarding' => $onboarding,
+            'onboarding' => OnboardingRecord::findOne($section->onboarding_id),
             'section' => $section,
             'steps' => OnboardingStepRecord::find()->where(['section_id' => $section->id])->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC])->all(),
             'editStep' => $this->editableStep($section),
             'hints' => OnboardingHintRecord::find()->where(['public_key' => $publicKey])->orderBy(['title' => SORT_ASC])->all(),
-        ] + $projects->tabsData($ownerPublicKey, $projectId));
+            'activeProject' => $this->activeProject,
+        ]);
     }
 
     public function actionStepDelete(int $id): Response
     {
-        [$projects, $ownerPublicKey, $projectId] = $this->projectContext();
+        $projectId = $this->activeProject->id;
         $step = OnboardingStepRecord::findOne($id);
-        if ($step instanceof OnboardingStepRecord) {
+        if ($step instanceof OnboardingStepRecord && $this->sectionForProject((int)$step->section_id) !== null) {
             $sectionId = (int)$step->section_id;
             $step->delete();
 
@@ -176,11 +179,12 @@ final class OnboardingController extends ManagerController
 
     public function actionHints(): Response|string
     {
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $publicKey = $this->activeProject->publicKey;
 
         return $this->render('hints', [
             'hints' => OnboardingHintRecord::find()->where(['public_key' => $publicKey])->orderBy(['id' => SORT_DESC])->all(),
-        ] + $projects->tabsData($ownerPublicKey, $projectId));
+            'activeProject' => $this->activeProject,
+        ]);
     }
 
     public function actionHintCreate(): Response|string
@@ -195,7 +199,8 @@ final class OnboardingController extends ManagerController
 
     public function actionHintDelete(int $id): Response
     {
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
         OnboardingHintRecord::deleteAll(['id' => $id, 'public_key' => $publicKey]);
 
         return $this->redirect($this->projectUrl('/manager/onboarding/hints', $projectId));
@@ -204,8 +209,9 @@ final class OnboardingController extends ManagerController
     public function actionSelectorSession(): array
     {
         Yii::$app->response->format = Response::FORMAT_JSON;
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
-        $activeProject = $projects->activeProject($ownerPublicKey, $projectId);
+        $ownerPublicKey = $this->activeProject->ownerPublicKey;
+        $publicKey = $this->activeProject->publicKey;
+        $activeProject = $this->activeProject;
         $url = trim((string)Yii::$app->request->post('url', ''));
         if ($url === '') {
             $url = $activeProject->domain;
@@ -235,7 +241,8 @@ final class OnboardingController extends ManagerController
     public function actionSelectorStatus(string $token): array
     {
         Yii::$app->response->format = Response::FORMAT_JSON;
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $ownerPublicKey = $this->activeProject->ownerPublicKey;
+        $publicKey = $this->activeProject->publicKey;
         $record = OnboardingSelectorSessionRecord::findOne([
             'token' => $token,
             'owner_public_key' => $ownerPublicKey,
@@ -256,7 +263,9 @@ final class OnboardingController extends ManagerController
 
     private function editOnboarding(?int $id): Response|string
     {
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $ownerPublicKey = $this->activeProject->ownerPublicKey;
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
         $limit = $this->limit($ownerPublicKey);
         $onboarding = $id === null
             ? new OnboardingRecord(['public_key' => $publicKey, 'is_active' => true, 'auto_start' => true, 'sort_order' => 100])
@@ -287,7 +296,8 @@ final class OnboardingController extends ManagerController
             'structure' => $onboarding->isNewRecord ? [] : $this->structureData([$onboarding]),
             'roles' => $limit->rolesEnabled ? Roles::find()->where(['public_key' => $publicKey])->orderBy(['name' => SORT_ASC])->all() : [],
             'selectedRoleIds' => !$limit->rolesEnabled || $onboarding->isNewRecord ? [] : OnboardingRoleRecord::find()->where(['onboarding_id' => $onboarding->id])->select('role_id')->column(),
-        ] + $projects->tabsData($ownerPublicKey, $projectId));
+            'activeProject' => $this->activeProject,
+        ]);
     }
 
     /**
@@ -330,7 +340,9 @@ final class OnboardingController extends ManagerController
 
     private function editHint(?int $id): Response|string
     {
-        [$projects, $ownerPublicKey, $projectId, $publicKey] = $this->projectContext();
+        $ownerPublicKey = $this->activeProject->ownerPublicKey;
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
         $limit = $this->limit($ownerPublicKey);
         $hint = $id === null
             ? new OnboardingHintRecord([
@@ -389,7 +401,15 @@ final class OnboardingController extends ManagerController
                 ->where(['public_key' => $publicKey, 'is_active' => true, 'admin_blocked' => false])
                 ->orderBy(['title' => SORT_ASC])
                 ->all(),
-        ] + $projects->tabsData($ownerPublicKey, $projectId));
+            'activeProject' => $this->activeProject,
+        ]);
+    }
+
+    private function sectionForProject(int $id): ?OnboardingSectionRecord
+    {
+        $scenarioIds = OnboardingRecord::find()->select('id')->where(['public_key' => $this->activeProject->publicKey]);
+
+        return OnboardingSectionRecord::findOne(['id' => $id, 'onboarding_id' => $scenarioIds]);
     }
 
     private function editableSection(OnboardingRecord $onboarding): OnboardingSectionRecord
@@ -472,16 +492,6 @@ final class OnboardingController extends ManagerController
     private function isOwnerUser(): bool
     {
         return !Yii::$app->user->isGuest && (int)Yii::$app->user->id === (int)Yii::$app->user->identity->getPublicKey();
-    }
-
-    private function projectContext(): array
-    {
-        $projects = Yii::$container->get(ClientProjectService::class);
-        $ownerPublicKey = Yii::$app->user->identity->getPublicKey();
-        $projectId = (int)Yii::$app->request->get('projectId') ?: null;
-        $publicKey = $projects->publicKeyForProject($ownerPublicKey, $projectId);
-
-        return [$projects, $ownerPublicKey, $projectId, $publicKey];
     }
 
     private function projectUrl(string $path, ?int $projectId, array $extra = []): string

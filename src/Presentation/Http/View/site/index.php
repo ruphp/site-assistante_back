@@ -3,11 +3,26 @@
 /* @var $this yii\web\View */
 
 use yii\helpers\Html;
+use app\Modules\Support\Application\Bot\MaxManagerBotService;
+use app\Modules\Support\Application\Bot\TelegramManagerBotService;
+
+$telegramEnabled = TelegramManagerBotService::enabled();
+$maxPilotAvailable = MaxManagerBotService::enabled();
+$bots = $telegramEnabled ? 'Telegram' : '';
+$replyChannels = implode(' или ', array_filter([
+    'Android-приложение',
+    $telegramEnabled ? 'бот Telegram' : null,
+    $maxPilotAvailable ? 'бот MAX' : null,
+]));
+$messengerChannels = implode(' или ', array_filter([
+    $telegramEnabled ? 'Telegram' : null,
+    $maxPilotAvailable ? 'MAX' : null,
+]));
 
 $this->registerCssFile('/css/home.css', ['depends' => [\app\Presentation\Yii\Asset\AppAsset::class]]);
 
 $this->title = 'Онлайн чат для сайта и онлайн консультант | SiteWidget';
-$this->params['seoDescription'] = 'Онлайн чат для сайта и онлайн консультант: общение с посетителями, push-уведомления и ответы из приложения Android или Telegram.';
+$this->params['seoDescription'] = 'Онлайн чат для сайта: менеджер отвечает через ' . $replyChannels . '. Ответ приходит в чат на сайте.';
 $this->params['seoCanonical'] = '/';
 $this->params['seoSchemas'][] = [
     '@context' => 'https://schema.org',
@@ -23,7 +38,8 @@ $this->params['seoSchemas'][] = [
         'онлайн чат и консультант для сайта',
         'быстрые кнопки обращений',
         'уведомления в Android-приложении',
-        'уведомления и ответы через Telegram-бота',
+        ...($telegramEnabled ? ['уведомления и ответы через Telegram-бота'] : []),
+        ...($maxPilotAvailable ? ['бот MAX для менеджеров'] : []),
         'FAQ и инструкции для пользователей сайта',
         'онбординг и подсказки на сайте',
         'опросы и анкеты для сайта',
@@ -52,10 +68,11 @@ $this->registerMetaTag([
         <div class="sw-home__intro">
             <p class="sw-home__brand"><img src="/img/sitewidget-logo.svg" width="36" height="40" alt=""> SiteWidget</p>
             <h1>Онлайн чат для сайта</h1>
-            <p class="sw-home__headline">Посетитель пишет на сайте.<br>Вы отвечаете из Android или Telegram.</p>
+            <p class="sw-home__headline">Посетитель пишет на сайте.<br><?= Html::encode('Менеджер отвечает через ' . $replyChannels . '.') ?></p>
             <p class="site-landing__lead">
-                Не нужно держать сайт открытым. Приложение уведомит о новом вопросе
-                и напомнит, если посетитель ещё ждёт ответа.
+                <?= $maxPilotAvailable
+                    ? 'Менеджер отвечает через бот MAX, а ответ приходит в чат на сайте. Посетителю мессенджер не нужен.'
+                    : 'Не нужно держать сайт открытым. Приложение уведомит о новом вопросе и напомнит, если посетитель ещё ждёт ответа.' ?>
             </p>
             <div class="site-landing__actions">
                 <?= Html::a('Начать бесплатно', ['/join'], ['class' => 'site-landing__button site-landing__button--primary']) ?>
@@ -135,11 +152,11 @@ $this->registerMetaTag([
                 </div>
                 <div class="site-landing__step">
                     <strong>02. Менеджер получает сигнал</strong>
-                    <p>Менеджер получает уведомление в приложении Android или Telegram-боте, чтобы вопрос не затерялся.</p>
+                    <p>Менеджер получает уведомление в приложении Android<?= $bots !== '' ? ' или в ' . Html::encode($bots) : '' ?><?= $maxPilotAvailable ? ' и может отвечать через бот MAX' : '' ?>.</p>
                 </div>
                 <div class="site-landing__step">
                     <strong>03. Ответ остаётся в диалоге</strong>
-                    <p>Менеджер отвечает из удобного канала, посетитель видит ответ в виджете, а история сохраняется.</p>
+                    <p>Ответ менеджера возвращается в чат на сайте. Посетителю не нужны Telegram или MAX.</p>
                 </div>
             </div>
         </div>
@@ -149,7 +166,7 @@ $this->registerMetaTag([
         <div class="site-landing__inner">
             <div class="site-landing__app-head">
                 <div>
-                    <p class="sw-home__kicker">SiteWidget для Android</p>
+                    <p class="sw-home__kicker">SiteWidget Менеджер в RuStore</p>
                     <h2>Один сигнал легко пропустить.<br>Поэтому есть напоминания.</h2>
                     <p class="site-landing__section-lead">
                         В активном режиме приложение повторяет уведомления о неотвеченных диалогах.
@@ -157,38 +174,42 @@ $this->registerMetaTag([
                     </p>
                 </div>
                 <div class="site-landing__actions">
-                    <?= Html::a('Скачать APK', ['/sitewidgetmanager.apk'], [
+                    <?= Html::a('Открыть в RuStore', 'https://www.rustore.ru/catalog/app/com.site_assistante_rnative', [
                         'class' => 'site-landing__button site-landing__button--primary',
-                        'download' => true,
+                    ]) ?>
+                    <?= Html::a('Как установить', '/support-setup#android', [
+                        'class' => 'site-landing__button site-landing__button--ghost',
                     ]) ?>
                 </div>
             </div>
         </div>
     </section>
 
+    <?php if ($bots !== '' || $maxPilotAvailable): ?>
     <section id="telegram-bot" class="site-landing__section">
         <div class="site-landing__inner site-landing__split">
             <div>
-                <h2>Telegram-бот для менеджеров</h2>
+                <h2>Ответы менеджера из мессенджера</h2>
                 <p class="site-landing__section-lead">
-                    Если Android-приложение не подходит, менеджер может получать обращения и отвечать посетителям прямо из Telegram.
-                    Бот показывает открытые диалоги, даёт быстро ответить и помогает не пропустить горячий вопрос.
+                    Посетитель пишет в чате на сайте. Менеджер отвечает через <?= Html::encode($messengerChannels) ?>.
+                    Ответ появляется в том же чате; посетителю мессенджер не нужен.
                 </p>
             </div>
             <ul class="site-landing__list">
                 <li>Уведомления о новых обращениях.</li>
-                <li>Переписка с посетителем прямо в Telegram.</li>
-                <li>Закрытие диалога владельцем аккаунта.</li>
+                <?php if ($telegramEnabled): ?><li>Ответ из Telegram без входа в кабинет.</li><?php endif; ?>
+                <?php if ($maxPilotAvailable): ?><li>Менеджер может отвечать на обращения через бот MAX.</li><?php endif; ?>
+                <li>Ответ возвращается в чат на сайте, посетителю мессенджер не нужен.</li>
             </ul>
             <div class="site-landing__actions">
-                <?= Html::a('Открыть бота', 'https://t.me/SiteWidgetBot', [
+                <?= Html::a('Настроить подключение', '/support-setup#manager-messengers', [
                     'class' => 'site-landing__button site-landing__button--primary',
-                    'target' => '_blank',
-                    'rel' => 'noopener',
                 ]) ?>
             </div>
         </div>
     </section>
+
+    <?php endif; ?>
 
     <section id="integrations" class="site-landing__section site-landing__section--tint">
         <div class="site-landing__inner site-landing__split">
@@ -269,7 +290,7 @@ $this->registerMetaTag([
                         <li>Онлайн чат, диалоги и история обращений</li>
                         <li>Инструкции: разделы и статьи</li>
                         <li>Быстрая кнопка с автоответом или переходом к инструкции</li>
-                        <li>Общение менеджеров с пользователями сайта прямо из Android-приложения и Telegram</li>
+                        <li>Общение менеджеров с посетителями сайта из <?= Html::encode($replyChannels) ?></li>
                         <li>Подтверждение номеров пользователей по SMS без отдельного SMS-сервиса</li>
                     </ul>
                     <div class="site-landing__price-action">

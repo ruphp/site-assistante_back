@@ -16,7 +16,6 @@ $this->title = 'Онбординг';
 ?>
 
 <div class="uk-container uk-margin">
-    <?= $this->render('@app/src/Presentation/Http/View/manager/panel/_projectTabs', compact('projects', 'activeProject')) ?>
     <?= $this->render('_nav', compact('activeProject')) ?>
 
     <div class="uk-flex uk-flex-between uk-flex-middle uk-margin">

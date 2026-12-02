@@ -2,7 +2,6 @@
 
 namespace app\Presentation\Http\Controller\manager;
 
-use app\Application\Panel\ClientProjectService;
 use app\Modules\SmsDelivery\Application\SmsDeliveryService;
 use app\Presentation\Http\Controller\ManagerController;
 use Yii;
@@ -13,7 +12,6 @@ final class SmsDeliveryController extends ManagerController
     public function __construct(
         $id,
         $module,
-        private readonly ClientProjectService $projects,
         private readonly SmsDeliveryService $smsDelivery,
         $config = [],
     ) {
@@ -26,12 +24,14 @@ final class SmsDeliveryController extends ManagerController
             return $this->redirect('/manager/support/conversations');
         }
 
-        [$ownerPublicKey, $projectId, $publicKey] = $this->context();
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
         return $this->render('index', [
             'settings' => $this->smsDelivery->projectSettings($publicKey),
-            'newToken' => Yii::$app->session->getFlash('smsDeliveryToken'),
-            'newCallbackSecret' => Yii::$app->session->getFlash('smsDeliveryCallbackSecret'),
-        ] + $this->projects->tabsData($ownerPublicKey, $projectId));
+            'newToken' => Yii::$app->session->getFlash('smsDeliveryToken:' . $projectId),
+            'newCallbackSecret' => Yii::$app->session->getFlash('smsDeliveryCallbackSecret:' . $projectId),
+            'activeProject' => $this->activeProject,
+        ]);
     }
 
     public function actionToken(): Response
@@ -41,11 +41,12 @@ final class SmsDeliveryController extends ManagerController
             return $this->redirect('/manager/support/conversations');
         }
 
-        [$ownerPublicKey, $projectId, $publicKey] = $this->context();
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
         try {
             $credentials = $this->smsDelivery->rotateToken($publicKey);
-            Yii::$app->session->setFlash('smsDeliveryToken', $credentials['token']);
-            Yii::$app->session->setFlash('smsDeliveryCallbackSecret', $credentials['callbackSecret']);
+            Yii::$app->session->setFlash('smsDeliveryToken:' . $projectId, $credentials['token']);
+            Yii::$app->session->setFlash('smsDeliveryCallbackSecret:' . $projectId, $credentials['callbackSecret']);
             Yii::$app->session->setFlash('success', 'Новый API-токен создан. Сохраните его сейчас: повторно он не показывается.');
         } catch (\Throwable $exception) {
             Yii::$app->session->setFlash('error', $exception->getMessage());
@@ -61,7 +62,8 @@ final class SmsDeliveryController extends ManagerController
             return $this->redirect('/manager/support/conversations');
         }
 
-        [$ownerPublicKey, $projectId, $publicKey] = $this->context();
+        $projectId = $this->activeProject->id;
+        $publicKey = $this->activeProject->publicKey;
         try {
             $this->smsDelivery->saveSettings(
                 $publicKey,
@@ -74,13 +76,6 @@ final class SmsDeliveryController extends ManagerController
         }
 
         return $this->redirect(['/manager/sms-delivery', 'projectId' => $projectId]);
-    }
-
-    private function context(): array
-    {
-        $ownerPublicKey = (int)Yii::$app->user->identity->getPublicKey();
-        $projectId = (int)Yii::$app->request->get('projectId') ?: null;
-        return [$ownerPublicKey, $projectId, $this->projects->publicKeyForProject($ownerPublicKey, $projectId)];
     }
 
     private function isOwner(): bool
