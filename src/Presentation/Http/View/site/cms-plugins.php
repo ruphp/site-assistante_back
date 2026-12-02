@@ -4,8 +4,8 @@
 
 use yii\helpers\Html;
 
-$this->title = 'SiteWidget | Модули и плагины для CMS';
-$this->params['seoDescription'] = 'Готовые модули SiteWidget для WordPress, Joomla и OpenCart: подключение виджета и подтверждение номера телефона через SMS.';
+$this->title = 'Онлайн-чат для WordPress, Joomla и OpenCart | SiteWidget';
+$this->params['seoDescription'] = 'Модули SiteWidget для WordPress, Joomla и OpenCart. Установите расширение, укажите public key проекта и подключите онлайн-чат без ручной вставки кода.';
 $this->params['seoCanonical'] = '/cms-plugins';
 $this->params['seoBreadcrumbs'] = [
     ['name' => 'Главная', 'url' => '/'],
@@ -100,10 +100,9 @@ $items = [
     <section class="site-landing__section site-docs__hero">
         <div class="site-landing__inner">
             <div class="site-landing__eyebrow">Готовые интеграции</div>
-            <h1>Модули и плагины SiteWidget для CMS</h1>
+            <h1>Модули онлайн-чата SiteWidget для WordPress, Joomla и OpenCart</h1>
             <p class="site-landing__lead">
-                Если сайт работает на WordPress, Joomla или OpenCart, виджет можно подключить без ручной вставки кода:
-                установить расширение, указать public key проекта и включить нужные параметры.
+                Подключите онлайн-чат SiteWidget к WordPress, Joomla или OpenCart. Установите модуль, укажите public key проекта и включите нужные параметры - вручную вставлять код не нужно.
             </p>
             <div class="site-landing__actions site-docs__anchors">
                 <?php foreach ($items as $item): ?>
@@ -115,11 +114,11 @@ $items = [
         </div>
     </section>
 
-    <section class="site-landing__section">
+    <section id="sms-verification" class="site-landing__section">
         <div class="site-landing__inner">
             <h2>Подтверждение номера телефона в формах</h2>
             <p class="site-landing__section-lead">
-                CMS-модуль может добавить подтверждение телефона в стандартную форму регистрации.
+                На тарифах Start и Pro CMS-модуль может добавить подтверждение телефона в стандартную форму регистрации.
                 Сайт создаёт одноразовый код, хранит только его хеш и передаёт задание в SiteWidget по защищённому серверному запросу.
                 Владелец сайта или менеджер отправляет готовое SMS через Android-приложение, используя сообщения своего мобильного тарифа.
                 После проверки кода сайт продолжает регистрацию или запускает другой предусмотренный разработчиком сценарий.

@@ -3,43 +3,26 @@
 /* @var $this yii\web\View */
 
 use yii\helpers\Html;
-use app\Modules\Support\Application\Bot\MaxManagerBotService;
-use app\Modules\Support\Application\Bot\TelegramManagerBotService;
-
-$telegramEnabled = TelegramManagerBotService::enabled();
-$maxPilotAvailable = MaxManagerBotService::enabled();
-$bots = $telegramEnabled ? 'Telegram' : '';
-$replyChannels = implode(' или ', array_filter([
-    'Android-приложение',
-    $telegramEnabled ? 'бот Telegram' : null,
-    $maxPilotAvailable ? 'бот MAX' : null,
-]));
-$messengerChannels = implode(' или ', array_filter([
-    $telegramEnabled ? 'Telegram' : null,
-    $maxPilotAvailable ? 'MAX' : null,
-]));
 
 $this->registerCssFile('/css/home.css', ['depends' => [\app\Presentation\Yii\Asset\AppAsset::class]]);
 
-$this->title = 'Онлайн чат для сайта и онлайн консультант | SiteWidget';
-$this->params['seoDescription'] = 'Онлайн чат для сайта: менеджер отвечает через ' . $replyChannels . '. Ответ приходит в чат на сайте.';
+$this->title = 'Онлайн-чат для сайта с уведомлениями на Android | SiteWidget';
+$this->params['seoDescription'] = 'Бесплатный онлайн-чат для сайта. Приложение SiteWidget для Android уведомляет о новых обращениях и напоминает о диалогах без ответа.';
 $this->params['seoCanonical'] = '/';
 $this->params['seoSchemas'][] = [
     '@context' => 'https://schema.org',
     '@type' => 'WebApplication',
     'name' => 'SiteWidget',
-    'alternateName' => 'Онлайн чат для сайта',
+    'alternateName' => 'Онлайн-чат для сайта',
     'applicationCategory' => 'BusinessApplication',
     'browserRequirements' => 'JavaScript',
     'url' => 'https://sitewidget.ru/',
     'description' => $this->params['seoDescription'],
     'featureList' => [
         'форма обратной связи на сайт',
-        'онлайн чат и консультант для сайта',
+        'онлайн-чат и консультант для сайта',
         'быстрые кнопки обращений',
-        'уведомления в Android-приложении',
-        ...($telegramEnabled ? ['уведомления и ответы через Telegram-бота'] : []),
-        ...($maxPilotAvailable ? ['бот MAX для менеджеров'] : []),
+        'уведомления, напоминания и ответы в приложении для Android',
         'FAQ и инструкции для пользователей сайта',
         'онбординг и подсказки на сайте',
         'опросы и анкеты для сайта',
@@ -59,7 +42,7 @@ $this->registerMetaTag([
 ]);
 $this->registerMetaTag([
         'name' => 'keywords',
-        'content' => 'онлайн чат для сайта, чат для сайта, онлайн консультант для сайта, виджет поддержки, FAQ для сайта, SiteWidget',
+        'content' => 'онлайн-чат для сайта, чат для сайта, онлайн консультант для сайта, виджет поддержки, FAQ для сайта, SiteWidget',
 ]);
 ?>
 
@@ -67,18 +50,16 @@ $this->registerMetaTag([
     <section class="sw-home__hero">
         <div class="sw-home__intro">
             <p class="sw-home__brand"><img src="/img/sitewidget-logo.svg" width="36" height="40" alt=""> SiteWidget</p>
-            <h1>Онлайн чат для сайта</h1>
-            <p class="sw-home__headline">Посетитель пишет на сайте.<br><?= Html::encode('Менеджер отвечает через ' . $replyChannels . '.') ?></p>
+            <h1>Онлайн-чат для сайта</h1>
+            <p class="sw-home__headline">Отвечайте на заявки, пока клиент на сайте.</p>
             <p class="site-landing__lead">
-                <?= $maxPilotAvailable
-                    ? 'Менеджер отвечает через бот MAX, а ответ приходит в чат на сайте. Посетителю мессенджер не нужен.'
-                    : 'Не нужно держать сайт открытым. Приложение уведомит о новом вопросе и напомнит, если посетитель ещё ждёт ответа.' ?>
+                SiteWidget для Android помогает не пропустить горячее обращение. Приложение уведомляет менеджера, когда клиент пишет в чат, и в активном режиме напоминает о сообщении, если клиент ждёт ответа.
             </p>
             <div class="site-landing__actions">
                 <?= Html::a('Начать бесплатно', ['/join'], ['class' => 'site-landing__button site-landing__button--primary']) ?>
-                <button class="site-landing__button site-landing__button--ghost" type="button" data-sitewidget-open-support>Открыть живой чат</button>
+                <a class="site-landing__button site-landing__button--ghost" href="#android-app">Приложение для Android</a>
             </div>
-            <p class="sw-home__free-note">Есть бесплатный тариф. Без привязки карты.</p>
+            <p class="sw-home__free-note">10 дней Start бесплатно, затем Free. Без привязки карты.</p>
         </div>
 
         <figure class="sw-home__conversation" aria-label="Пример общения посетителя сайта с менеджером">
@@ -108,16 +89,62 @@ $this->registerMetaTag([
         </figure>
     </section>
 
+    <section id="android-app" class="site-landing__section site-landing__section--tint">
+        <div class="site-landing__inner">
+            <div class="site-landing__app-head">
+                <div>
+                    <p class="sw-home__kicker">SiteWidget Менеджер для Android</p>
+                    <h2>Напоминания о заявках без ответа</h2>
+                    <p class="site-landing__section-lead">
+                        В активном режиме приложение повторяет напоминание, пока клиент ждёт ответа. В пассивном режиме приходят уведомления о новых сообщениях.
+                    </p>
+                    <div class="site-landing__actions">
+                        <?= Html::a('Открыть в RuStore', 'https://www.rustore.ru/catalog/app/com.site_assistante_rnative', [
+                            'class' => 'site-landing__button site-landing__button--primary',
+                        ]) ?>
+                        <?= Html::a('Как настроить уведомления', '/support-setup#android', [
+                            'class' => 'site-landing__button site-landing__button--ghost',
+                        ]) ?>
+                    </div>
+                </div>
+                <figure class="sw-home__alert-example">
+                    <figcaption>Пример напоминания на Android</figcaption>
+                    <p><strong>Есть неотвеченный диалог</strong><br>Посетитель ждёт ответа</p>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="how" class="site-landing__section">
+        <div class="site-landing__inner">
+            <h2>Виджет обратной связи для сайта: от вопроса до ответа</h2>
+            <div class="site-landing__steps">
+                <div class="site-landing__step">
+                    <strong>01. Посетитель спрашивает</strong>
+                    <p>Посетитель открывает виджет и пишет вопрос прямо на сайте.</p>
+                </div>
+                <div class="site-landing__step">
+                    <strong>02. Менеджер получает уведомление</strong>
+                    <p>Менеджеру приходит уведомление на Android. Он открывает диалог и отвечает с телефона.</p>
+                </div>
+                <div class="site-landing__step">
+                    <strong>03. Ответ остаётся в диалоге</strong>
+                    <p>Посетитель видит ответ в чате на сайте. Переписка сохраняется в истории диалога.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <section id="modules" class="site-landing__section site-landing__section--tint">
         <div class="site-landing__inner">
-            <h2>Сначала живой ответ.<br>Остальное - когда понадобится.</h2>
+            <h2>Дополнительные возможности виджета</h2>
             <p class="site-landing__section-lead">
-                Онлайн чат открывается первым. А инструкции, подсказки и анкеты помогают посетителю решить часть вопросов самостоятельно.
+                Посетитель может написать в чат, открыть инструкцию или заполнить анкету прямо на сайте.
             </p>
             <div class="site-landing__grid">
                 <article class="site-landing__card" id="support">
                     <img class="site-landing__card-icon" src="/img/sitewidget-module-support.svg" alt="">
-                    <h3>Онлайн консультант для сайта</h3>
+                    <h3>Онлайн-консультант для сайта</h3>
                     <p>Общение с менеджером прямо на странице. История диалогов сохраняется, а быстрые кнопки помогают сразу выбрать нужную тему.</p>
                 </article>
                 <article class="site-landing__card">
@@ -142,86 +169,15 @@ $this->registerMetaTag([
         </div>
     </section>
 
-    <section id="how" class="site-landing__section">
-        <div class="site-landing__inner">
-            <h2>Виджет обратной связи для сайта: от вопроса до ответа</h2>
-            <div class="site-landing__steps">
-                <div class="site-landing__step">
-                    <strong>01. Посетитель спрашивает</strong>
-                    <p>Онлайн чат открывается первым. Посетитель пишет вопрос или выбирает быструю тему.</p>
-                </div>
-                <div class="site-landing__step">
-                    <strong>02. Менеджер получает сигнал</strong>
-                    <p>Менеджер получает уведомление в приложении Android<?= $bots !== '' ? ' или в ' . Html::encode($bots) : '' ?><?= $maxPilotAvailable ? ' и может отвечать через бот MAX' : '' ?>.</p>
-                </div>
-                <div class="site-landing__step">
-                    <strong>03. Ответ остаётся в диалоге</strong>
-                    <p>Ответ менеджера возвращается в чат на сайте. Посетителю не нужны Telegram или MAX.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section id="android-app" class="site-landing__section site-landing__section--tint">
-        <div class="site-landing__inner">
-            <div class="site-landing__app-head">
-                <div>
-                    <p class="sw-home__kicker">SiteWidget Менеджер в RuStore</p>
-                    <h2>Один сигнал легко пропустить.<br>Поэтому есть напоминания.</h2>
-                    <p class="site-landing__section-lead">
-                        В активном режиме приложение повторяет уведомления о неотвеченных диалогах.
-                        В пассивном - сообщает о новых сообщениях. Вы выбираете подходящий режим.
-                    </p>
-                </div>
-                <div class="site-landing__actions">
-                    <?= Html::a('Открыть в RuStore', 'https://www.rustore.ru/catalog/app/com.site_assistante_rnative', [
-                        'class' => 'site-landing__button site-landing__button--primary',
-                    ]) ?>
-                    <?= Html::a('Как установить', '/support-setup#android', [
-                        'class' => 'site-landing__button site-landing__button--ghost',
-                    ]) ?>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <?php if ($bots !== '' || $maxPilotAvailable): ?>
-    <section id="telegram-bot" class="site-landing__section">
-        <div class="site-landing__inner site-landing__split">
-            <div>
-                <h2>Ответы менеджера из мессенджера</h2>
-                <p class="site-landing__section-lead">
-                    Посетитель пишет в чате на сайте. Менеджер отвечает через <?= Html::encode($messengerChannels) ?>.
-                    Ответ появляется в том же чате; посетителю мессенджер не нужен.
-                </p>
-            </div>
-            <ul class="site-landing__list">
-                <li>Уведомления о новых обращениях.</li>
-                <?php if ($telegramEnabled): ?><li>Ответ из Telegram без входа в кабинет.</li><?php endif; ?>
-                <?php if ($maxPilotAvailable): ?><li>Менеджер может отвечать на обращения через бот MAX.</li><?php endif; ?>
-                <li>Ответ возвращается в чат на сайте, посетителю мессенджер не нужен.</li>
-            </ul>
-            <div class="site-landing__actions">
-                <?= Html::a('Настроить подключение', '/support-setup#manager-messengers', [
-                    'class' => 'site-landing__button site-landing__button--primary',
-                ]) ?>
-            </div>
-        </div>
-    </section>
-
-    <?php endif; ?>
-
     <section id="integrations" class="site-landing__section site-landing__section--tint">
         <div class="site-landing__inner site-landing__split">
             <div>
                 <h2>Готовые модули для CMS и интернет-магазинов</h2>
                 <p class="site-landing__section-lead">
-                    Для WordPress, Joomla и OpenCart можно подключить SiteWidget без ручной интеграции: модуль сам
-                    передаст нужные данные сайта, пользователя и ролей.
+                    Подключите онлайн-чат на WordPress, Joomla или OpenCart с помощью готового модуля. Для других сайтов используйте код из кабинета SiteWidget.
                 </p>
             </div>
             <ul class="site-landing__list">
-                <li>Быстрое подключение SiteWidget к WordPress, Joomla и OpenCart.</li>
                 <li>Интеграция авторизованного посетителя с виджетом без лишней настройки кода.</li>
                 <li>Передача ролей пользователей для фильтрации контента модулей в тарифе Pro.</li>
             </ul>
@@ -239,7 +195,7 @@ $this->registerMetaTag([
                     <span>Установить модуль .ocmod.zip и настроить витрину</span>
                 </a>
                 <a href="/cms-plugins">
-                    <strong>GitHub</strong>
+                    <strong>Модули и инструкции</strong>
                     <span>Все ссылки, версии и короткая инструкция по установке</span>
                 </a>
             </div>
@@ -248,27 +204,11 @@ $this->registerMetaTag([
 
     <section id="sms-verification" class="site-landing__section">
         <div class="site-landing__inner">
-            <h2>Подтверждение номера телефона через SMS</h2>
+            <h2>Подтверждение телефона через SMS</h2>
             <p class="site-landing__section-lead">
-                SiteWidget помогает небольшому проекту подтвердить номер пользователя без отдельного SMS-шлюза.
-                Это можно использовать при регистрации, оформлении заявки или в любой другой форме.
-                Сообщение отправляет владелец сайта или менеджер через Android-приложение. Для отправки используются SMS его мобильного тарифа.
+                На Start и Pro менеджер может отправить код подтверждения через Android-приложение. SMS отправляется вручную и расходуется по мобильному тарифу менеджера.
             </p>
-            <div class="site-landing__steps">
-                <div class="site-landing__step">
-                    <strong>Сайт запрашивает подтверждение</strong>
-                    <p>Пользователь вводит номер в форме на сайте. Сервер сайта передаёт его и готовый текст SMS в Android-приложение SiteWidget. Запрос отправляется по защищённой связи между серверами.</p>
-                </div>
-                <div class="site-landing__step">
-                    <strong>Владелец сайта или менеджер отправляет SMS</strong>
-                    <p>Android-приложение открывает готовое SMS. Вы видите текст с кодом и номер получателя, затем сами нажимаете «Отправить».</p>
-                </div>
-                <div class="site-landing__step">
-                    <strong>Проверку выполняет ваш сайт</strong>
-                    <p>После получения SMS пользователь сайта вводит код. Ваш проект проверяет его и разрешает регистрацию либо запускает любой другой предусмотренный вами сценарий.</p>
-                </div>
-            </div>
-            <p class="sw-home__sms-note">Доступно и в Free. SMS отправляются вручную и расходуются по мобильному тарифу отправителя.</p>
+            <?= Html::a('Как работает подтверждение', '/cms-plugins#sms-verification', ['class' => 'site-landing__link']) ?>
         </div>
     </section>
 
@@ -276,7 +216,7 @@ $this->registerMetaTag([
         <div class="site-landing__inner">
             <h2>Выберите тариф под вашу задачу</h2>
             <p class="site-landing__section-lead">
-                Начните бесплатно и подключите расширенные возможности, когда они понадобятся.
+                При регистрации вы получаете 10 дней Start. После пробного периода проект переходит на Free.
             </p>
 
             <div class="site-landing__pricing">
@@ -287,11 +227,10 @@ $this->registerMetaTag([
                     </div>
                     <p>Принимайте обращения с сайта и публикуйте готовые ответы на частые вопросы бесплатно.</p>
                     <ul>
-                        <li>Онлайн чат, диалоги и история обращений</li>
+                        <li>Онлайн-чат и история обращений</li>
                         <li>Инструкции: разделы и статьи</li>
                         <li>Быстрая кнопка с автоответом или переходом к инструкции</li>
-                        <li>Общение менеджеров с посетителями сайта из <?= Html::encode($replyChannels) ?></li>
-                        <li>Подтверждение номеров пользователей по SMS без отдельного SMS-сервиса</li>
+                        <li>Уведомления и ответы на сообщения с сайта в приложении для Android</li>
                     </ul>
                     <div class="site-landing__price-action">
                         <?= Html::a('Начать бесплатно', ['/join'], ['class' => 'site-landing__button site-landing__button--ghost']) ?>
@@ -310,9 +249,10 @@ $this->registerMetaTag([
                         <li>Модуль онбординга: подсказки и сценарии обучения навигации по сайту</li>
                         <li>Анкетирование: формы, вопросы и сбор данных</li>
                         <li>Несколько быстрых кнопок с автоответами и полезными инструкциями</li>
+                        <li>Подтверждение телефона через SMS</li>
                     </ul>
                     <div class="site-landing__price-action">
-                        <?= Html::a('Подключить Start', ['/join'], ['class' => 'site-landing__button site-landing__button--primary']) ?>
+                        <?= Html::a('Попробовать Start', ['/join'], ['class' => 'site-landing__button site-landing__button--primary']) ?>
                     </div>
                 </article>
 
@@ -338,8 +278,8 @@ $this->registerMetaTag([
                 <strong>Для высоконагруженных сайтов</strong>
                 <span>
                     Подберём конфигурацию под большой поток обращений, команду менеджеров и несколько сайтов.
-                </span><br><br>
-                <strong>Сейчас Start и Pro подключаются через поддержку.</strong>
+                </span>
+                <span>Платные Start и Pro можно подключить через поддержку.</span>
                 <div class="site-landing__actions">
                     <button class="site-landing__button site-landing__button--primary" type="button" data-sitewidget-open-support>
                         Написать в поддержку
@@ -352,9 +292,9 @@ $this->registerMetaTag([
     <section class="site-landing__section">
         <div class="site-landing__inner">
             <div class="site-landing__cta">
-                <h2>Посетитель уже на сайте.<br>Будьте на связи.</h2>
+                <h2>Подключите чат и отправьте первое сообщение</h2>
                 <p class="site-landing__section-lead">
-                    Создайте проект, установите код или CMS-модуль и проведите первый тестовый диалог.
+                    Создайте проект, установите виджет и откройте SiteWidget на Android, чтобы проверить уведомления.
                 </p>
                 <?= Html::a('Создать проект', ['/join'], ['class' => 'site-landing__button site-landing__button--primary']) ?>
             </div>
