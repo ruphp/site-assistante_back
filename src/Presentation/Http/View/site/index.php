@@ -59,7 +59,7 @@ $this->registerMetaTag([
                 <?= Html::a('Начать бесплатно', ['/join'], ['class' => 'site-landing__button site-landing__button--primary']) ?>
                 <a class="site-landing__button site-landing__button--ghost" href="#android-app">Приложение для Android</a>
             </div>
-            <p class="sw-home__free-note">10 дней Start бесплатно, затем Free. Без привязки карты.</p>
+            <p class="sw-home__free-note">Чат для сайта, ответы и напоминания на Android - бесплатно без ограничения по сроку.</p>
         </div>
 
         <figure class="sw-home__conversation" aria-label="Пример общения посетителя сайта с менеджером">
@@ -116,7 +116,7 @@ $this->registerMetaTag([
     </section>
 
     <section id="how" class="site-landing__section">
-        <div class="site-landing__inner">
+        <div id="support" class="site-landing__inner">
             <h2>Виджет обратной связи для сайта: от вопроса до ответа</h2>
             <div class="site-landing__steps">
                 <div class="site-landing__step">
@@ -137,16 +137,11 @@ $this->registerMetaTag([
 
     <section id="modules" class="site-landing__section site-landing__section--tint">
         <div class="site-landing__inner">
-            <h2>Дополнительные возможности виджета</h2>
+            <h2>Дополнительные модули</h2>
             <p class="site-landing__section-lead">
-                Посетитель может написать в чат, открыть инструкцию или заполнить анкету прямо на сайте.
+                Добавьте инструкции, подсказки по сайту или анкеты, если они нужны вашим посетителям.
             </p>
             <div class="site-landing__grid">
-                <article class="site-landing__card" id="support">
-                    <img class="site-landing__card-icon" src="/img/sitewidget-module-support.svg" alt="">
-                    <h3>Онлайн-консультант для сайта</h3>
-                    <p>Общение с менеджером прямо на странице. История диалогов сохраняется, а быстрые кнопки помогают сразу выбрать нужную тему.</p>
-                </article>
                 <article class="site-landing__card">
                     <img class="site-landing__card-icon" src="/img/sitewidget-module-instructions.svg" alt="">
                     <h3>FAQ и инструкции</h3>
@@ -216,7 +211,7 @@ $this->registerMetaTag([
         <div class="site-landing__inner">
             <h2>Выберите тариф под вашу задачу</h2>
             <p class="site-landing__section-lead">
-                При регистрации вы получаете 10 дней Start. После пробного периода проект переходит на Free.
+                На Free чат и приложение для Android доступны бесплатно без ограничения по сроку. В Start и Pro есть дополнительные модули и возможности для команды.
             </p>
 
             <div class="site-landing__pricing">
@@ -225,12 +220,12 @@ $this->registerMetaTag([
                         <span>Free</span>
                         <strong>0 ₽</strong>
                     </div>
-                    <p>Принимайте обращения с сайта и публикуйте готовые ответы на частые вопросы бесплатно.</p>
+                    <p>Принимайте обращения с сайта и отвечайте с телефона.</p>
                     <ul>
                         <li>Онлайн-чат и история обращений</li>
                         <li>Инструкции: разделы и статьи</li>
                         <li>Быстрая кнопка с автоответом или переходом к инструкции</li>
-                        <li>Уведомления и ответы на сообщения с сайта в приложении для Android</li>
+                        <li>Ответы, уведомления и напоминания в приложении для Android</li>
                     </ul>
                     <div class="site-landing__price-action">
                         <?= Html::a('Начать бесплатно', ['/join'], ['class' => 'site-landing__button site-landing__button--ghost']) ?>
@@ -252,7 +247,7 @@ $this->registerMetaTag([
                         <li>Подтверждение телефона через SMS</li>
                     </ul>
                     <div class="site-landing__price-action">
-                        <?= Html::a('Попробовать Start', ['/join'], ['class' => 'site-landing__button site-landing__button--primary']) ?>
+                        <button class="site-landing__button site-landing__button--primary" type="button" data-sitewidget-open-support>Подключить Start</button>
                     </div>
                 </article>
 

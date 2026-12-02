@@ -6,10 +6,10 @@
 use ruwmapps\yii2_uikit3\ActiveForm;
 use yii\helpers\Html;
 
-$this->title = 'Попробовать SiteWidget 10 дней';
+$this->title = 'Подключить чат бесплатно | SiteWidget';
 $this->registerMetaTag([
     'name'    => 'description',
-    'content' => 'Создайте аккаунт SiteWidget и попробуйте все модули тарифа Start 10 дней',
+    'content' => 'Создайте аккаунт SiteWidget и подключите бесплатный чат для сайта с уведомлениями и напоминаниями на Android.',
 ]);
 $this->registerMetaTag([
     'name'    => 'keywords',
@@ -23,12 +23,12 @@ $this->registerMetaTag([
                 <span class="auth-brand__name">SiteWidget</span>
                 <span class="auth-brand__text">Онлайн-поддержка и модули для вашего сайта</span>
             </div>
-            <h2 class="auth-title">Попробуйте Start 10 дней</h2>
-            <p class="auth-lead">После регистрации создадите проект и подключите виджет к сайту.</p>
+            <h2 class="auth-title">Подключите чат бесплатно</h2>
+            <p class="auth-lead">Создайте аккаунт, чтобы подключить виджет к сайту и отвечать с телефона.</p>
             <ul class="auth-benefits">
-                <li>Все модули Start на 10 дней</li>
-                <li>Онлайн-поддержка, FAQ, онбординг и анкеты</li>
-                <li>После теста - переход на Free без удаления данных</li>
+                <li>Онлайн-чат для сайта и история обращений</li>
+                <li>Ответы, уведомления и напоминания в приложении для Android</li>
+                <li>Бесплатно без ограничения по сроку</li>
             </ul>
             <?php
             app\Presentation\Yii\Asset\AppAsset::register($this);
@@ -44,7 +44,7 @@ $this->registerMetaTag([
                 </div>
             <?php endif; ?>
             <div class="auth-actions">
-                <?= Html::submitButton('Начать 10 дней Start', ['class' => 'uk-button uk-button-primary auth-button']) ?>
+                <?= Html::submitButton('Создать аккаунт', ['class' => 'uk-button uk-button-primary auth-button']) ?>
             </div>
             <?php ActiveForm::end(); ?>
             <?php if (isset($oauthClients['yandex']) || isset($oauthClients['vkontakte'])): ?>
