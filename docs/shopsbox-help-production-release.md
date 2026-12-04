@@ -1,7 +1,8 @@
 # ShopsBox Help Source Release
 
-Prepared only. No production source, migrations, data, flags or credentials have
-been changed. One existing ShopsBox key14. No new account/project/quota.
+Provider applied on 2026-12-04 after the owner's explicit "применяй". One existing
+ShopsBox key14. No new account/project/quota. ShopsBox host activation is coordinated
+separately; provider source and API checks below have completed.
 
 ## Verified Base
 
@@ -57,3 +58,35 @@ history migration, transaction-scoped seed with inserted-only row receipt,
 validated private profile and scoped credential pair. Check landing/chat/SMS
 before-after and keep ShopsBox disabled if anything public changes unexpectedly.
 No general migration runner, plan/is_uuid/settings changes or standard SDK update.
+
+## Provider Apply Receipt
+
+Runtime source8b31f64 applied with the exact 12-file manifest, routes last. Only
+m261204_000002_help_account_history ran and was registered. Explicit key14 seed
+created the reviewed set: five categories, nine articles/hints, ten tours, intro5.
+An inserted-row receipt with IDs and row hashes is private under
+/srv/apps/sitewidget/runtime/help-release-8b31f64/seed-receipt.json.
+
+Credential pair created by the tested no-clobber script, never printed. Private
+profile enabled after protected-settings comparison. Original .env bytes remain
+intact with only two nonsecret help-file path assignments appended by CAS; its
+original owner/mode was retained. Operator procedures are recorded under
+tools/release/provider-operator.php and wire-provider-env.py, not an instruction
+for the owner to edit PHP.
+
+Live HTTPS QA passed nine catalog schemas, strict parameters/paths, missing/wrong
+bearer401, persistent progress, different-actor isolation, stale409 and article
+receipt/idempotency. Only a synthetic actor namespace was written for QA; its
+progress/receipt rows were removed afterwards. No chat messages or SMS were sent.
+Protected params/support_settings/users/project-count hashes match before/after.
+Public configuration JSON parsed exactly equal, modules still only support; the
+after screenshot shows no added public help menu.
+
+Protected server backup directory:
+/srv/backups/sitewidget/shopsbox-help-20261204-live. PostgreSQL custom-format dump
+was checked with pg_restore --list. Protected-before archive SHA256
+b8e085e23411aa7428d17e798b737791e1c47805d78bf2571669356136ceeec2;
+source/seed receipt archive SHA256
+7f25fd2e4e570b2ed4638cb3f3a23ac48e812f3359b175c534496b4c301df587.
+Both were downloaded to private /tmp/sitewidget-apply-20261204 with matching
+hashes and mode0600. They contain private operational data and are not in Git.
