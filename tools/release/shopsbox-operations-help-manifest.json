@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "contentCommit": "5c857a6673569bfe28d5ec9ede9a0d948750b31c",
+  "dependencies": [
+    {"file":"src/Application/Help/ShopsboxOwnerHelpSeeder.php","sha256":"3419662bf7a4b3ff9fa1c534a297af9d19322c03dc1b321a51554558a332b86f"},
+    {"file":"src/Application/Help/HelpProfileFile.php","sha256":"ce5f832bb812756690edf9942bdfe191c786e7e31e7f826da030dd284228260c"},
+    {"file":"config/help-profiles.php","sha256":"51e09823fff4dec351ae0e488cb71886c29c1658850dfe14d2c4cf030401bf89"}
+  ],
+  "files": [
+    {
+      "file": "src/Application/Help/PublicHelpCatalog.php",
+      "beforeSha256": "3cbae3dfd1e1e35992bd8d7310a96d39995209287789e26209aee7dda7324139",
+      "afterSha256": "1d3f79978c891cb0761a0f57e5e889e56a2aa7eb142cd781438b4723b5105d6d"
+    },
+    {
+      "file": "migrations/data/shopsbox-owner-operations-help-20261204.php",
+      "beforeSha256": null,
+      "afterSha256": "7f0f8023587d951eb4288e9e744a6c335fe30c7541d626138311c2a61a1ba972"
+    }
+  ]
+}

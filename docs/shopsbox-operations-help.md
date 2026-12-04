@@ -100,3 +100,71 @@ not installed in the application, and scratch files were removed afterwards.
 Unchanged SDK a24ac6 browser QA also passed:12 article views,12 tours,63steps at
 320/390/1440, including viewport fit, CSP and no external requests or JS errors.
 These are fixture-rendering checks, not claims of a new production deployment.
+
+## Prepared Guarded Rollout: Do Not Execute Before READY
+
+Only two application files are in shopsbox-operations-help-manifest.json:
+PublicHelpCatalog.php and the new operations data file. The existing catalog
+before-hash is3cbae3dfd1e1e35992bd8d7310a96d39995209287789e26209aee7dda7324139;
+the data file must be absent. operations-help-source.py configures the already
+tested source-release helper for exactly that pair. Other configuration, routes,
+SDK, credentials, environment, tariffs and schemas are outside this payload.
+The seeder, private-profile loader and config/help-profiles.php are read-only
+dependency hash guards, not payload files. A changed dependency also stops apply.
+
+Prepared operator steps, only after joint READY:
+
+1. Stage the Git-pinned candidate outside webroot. Run
+   `python3 tools/release/operations-help-source.py check`. Any source/hash or
+   unexpected existing-file difference stops the release.
+2. Run `bash tools/release/operations-help-backup.sh`. It creates a new root-only
+   /srv/backups/sitewidget/shopsbox-operations-help-5c857a6 directory, checks the
+   PostgreSQL custom dump with pg_restore --list, backs up the exact private
+   profile, records protected file hashes and captures support-only public JSON.
+   Download protected-before.tar.gz and verify its hash before proceeding.
+3. Run the source wrapper's apply-source with --backup-dir pointing to the new
+   backup's source subdirectory and --database-backup pointing to database.dump.
+   It installs the data file first and catalog last, verifies both hashes and
+   retains a source rollback receipt. It does not seed or merge the profile.
+4. Stage operations-help-seed.php and operations-help-profile.php under a
+   root-only runtime scratch outside webroot. In the provider PHP CLI, pass the
+   absolute staged profile-helper path as argv1 and `check` as argv2. No content
+   or profile writes occur in that dry check. For the apply step, argv2 is
+   `apply-after-ready` and argv3 is `backup-verified`.
+5. Seed helper uses explicit key14 approval in a PostgreSQL transaction. A5s
+   lock timeout and SHARE ROW EXCLUSIVE locks on the eight content tables make
+   before/after ID differences an inserted-only receipt, not a guess affected by
+   concurrent writes. Existing rows are preserved by the existing seeder. Actual
+   plan/grants are checked; an unavailable module causes rollback, not an upgrade.
+6. Existing private profile is validated and backed up byte-for-byte. Merge only
+   the four new paths and returned IDs, keeping old flags/modules/IDs/order.
+   Compare-and-swap rejects a concurrent profile edit. Publish atomically with
+   the original owner/mode. Check all four seeded catalogs and protected
+   params/settings/users/project-count hashes before commit. No credentials are
+   read into output. New IDs are printed only after successful commit.
+7. Private receipt directory is runtime/help-operations-5c857a6. It contains
+   profile.before.json and receipt.committed.json with inserted-only IDs/row
+   hashes and before/after profile hashes. A pending receipt after interruption
+   requires review; do not rerun or remove records blindly.
+8. Verify all13 HTTP catalogs and account progress through the real gateway,
+   preserving old tour IDs/revisions and checking isolation with synthetic
+   context only. Clean only that test namespace. Compare public JSON using
+   `operations-help-public-check.py compare` and confirm unchanged public UI.
+   Compare environment/credential/token hashes separately from the deliberately
+   changed profile. No SMS, chats, bot connections or real1C traffic in QA.
+9. Return actual seed IDs and provider READY to ShopsBox for its own rollout.
+   Archive/download the source and content/profile receipts with verified hashes.
+
+Rollback order: synchronize host help rollback, then run
+operations-help-restore-profile.py (read-only preflight by default; --apply only
+after review), then operations-help-source.py rollback-source with its source
+backup. A later profile/source edit blocks rollback. Profile-only rollback never
+deletes inserted content or shared history. Additional data cleanup requires
+inserted-row hash/reference review; never delete by all result.items or restore
+a broad database snapshot. No execution of this procedure has occurred yet.
+
+Rollout-tool checks:31 PHP tests/324 assertions in isolated SQLite (including four
+new profile-plan tests); seed operator PHP lint only, not a live PostgreSQL apply.
+Python checks:five existing source-release tests, six two-file release tests,
+two profile-rollback tests; backup shell syntax and public-check Python syntax
+passed. The public HTTP capture/compare tool has not been run for this candidate.

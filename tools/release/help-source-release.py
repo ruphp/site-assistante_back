@@ -12,6 +12,7 @@ import tempfile
 
 ROOT = pathlib.Path('/srv/apps/sitewidget')
 STAGE = pathlib.Path(__file__).resolve().parents[2]
+MANIFEST = 'shopsbox-help-manifest.json'
 FILES = ['config/web.php', 'config/help-profiles.php'] + [
     'src/Application/Help/' + name + '.php' for name in
     ['PublicHelpCatalog', 'ShopsboxOwnerHelpSeeder', 'HelpActor', 'HelpGatewayCredential', 'HelpProfileFile', 'AccountHelpHistory']
@@ -30,7 +31,7 @@ def safe(root, name):
     return file
 
 def entries():
-    data = json.loads((STAGE / 'tools/release/shopsbox-help-manifest.json').read_text())
+    data = json.loads((STAGE / 'tools/release' / MANIFEST).read_text())
     rows = data['files']
     if data['version'] != 1 or [row['file'] for row in rows] != FILES:
         raise RuntimeError('Unexpected release allowlist')
@@ -43,6 +44,12 @@ def entries():
 
 def check():
     rows = entries()
+    data = json.loads((STAGE / 'tools/release' / MANIFEST).read_text())
+    for dependency in data.get('dependencies', []):
+        if set(dependency) != {'file', 'sha256'} or not re.fullmatch('[a-f0-9]{64}', dependency['sha256']):
+            raise RuntimeError('Invalid dependency manifest')
+        if digest(safe(ROOT, dependency['file'])) != dependency['sha256']:
+            raise RuntimeError('Production dependency differs: ' + dependency['file'])
     for row in rows:
         file = safe(ROOT, row['file'])
         if file.exists() and not file.is_file():
@@ -136,7 +143,7 @@ def main():
     args = parser.parse_args()
     if args.operation == 'check':
         check()
-        print('PASS: exact source baseline and 12-file stage; no writes.')
+        print('PASS: exact source baseline and '+str(len(FILES))+'-file stage; no writes.')
         return
     if os.geteuid() != 0 or not args.backup_dir or args.backup_dir.resolve() != args.backup_dir or not str(args.backup_dir).startswith('/srv/backups/sitewidget/'):
         raise RuntimeError('Root and canonical protected backup directory required')
