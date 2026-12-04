@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "semanticBase": "d51db15cb0e39110c7d8f0b870105a116579cf0f",
+  "files": [
+    {
+      "file": "config/web.php",
+      "beforeSha256": "9453583deac1aa40f3fd6ebda56b5e0c17a56bc60a067321bab4fe0dd0073783",
+      "afterSha256": "fd2fdb07fd45141c666331188115917d04a805f19c9dca27820c036b292ee679"
+    },
+    {
+      "file": "config/help-profiles.php",
+      "beforeSha256": null,
+      "afterSha256": "51e09823fff4dec351ae0e488cb71886c29c1658850dfe14d2c4cf030401bf89"
+    },
+    {
+      "file": "src/Application/Help/PublicHelpCatalog.php",
+      "beforeSha256": null,
+      "afterSha256": "3cbae3dfd1e1e35992bd8d7310a96d39995209287789e26209aee7dda7324139"
+    },
+    {
+      "file": "src/Application/Help/ShopsboxOwnerHelpSeeder.php",
+      "beforeSha256": null,
+      "afterSha256": "3419662bf7a4b3ff9fa1c534a297af9d19322c03dc1b321a51554558a332b86f"
+    },
+    {
+      "file": "src/Application/Help/HelpActor.php",
+      "beforeSha256": null,
+      "afterSha256": "55065d62e45fa43ff5f4572bfb63086ba19fe84d512928d4d60409787001be2e"
+    },
+    {
+      "file": "src/Application/Help/HelpGatewayCredential.php",
+      "beforeSha256": null,
+      "afterSha256": "263457a99d1c0871c37400bcda082c783f11d21e33d2c44c98afe258417101c3"
+    },
+    {
+      "file": "src/Application/Help/HelpProfileFile.php",
+      "beforeSha256": null,
+      "afterSha256": "ce5f832bb812756690edf9942bdfe191c786e7e31e7f826da030dd284228260c"
+    },
+    {
+      "file": "src/Application/Help/AccountHelpHistory.php",
+      "beforeSha256": null,
+      "afterSha256": "6e5f2d5875b33fa689c1f8125d1f0a913300d0936b9b0b7dad61308c7dd351dd"
+    },
+    {
+      "file": "src/Presentation/Http/Controller/api/HelpController.php",
+      "beforeSha256": null,
+      "afterSha256": "9432a40bab4fd43720a22ac68b5e281423e524cd434346ad31754b8a3f4b4483"
+    },
+    {
+      "file": "src/Presentation/Http/Controller/api/HelpHistoryController.php",
+      "beforeSha256": null,
+      "afterSha256": "9d9483de2f4d9b6668b6c7947bf6260038b421b2d435a034e957b61b61b9c04c"
+    },
+    {
+      "file": "migrations/data/shopsbox-owner-help-20261204.php",
+      "beforeSha256": null,
+      "afterSha256": "f58e4253556790788e665f2f8a92e1375fb1ba801397e6fcb4129735ef2108b2"
+    },
+    {
+      "file": "migrations/m261204_000002_help_account_history.php",
+      "beforeSha256": null,
+      "afterSha256": "5a509e17d0b8d083456c36b1283b33be621db53cbf4d790bb26cedefda6dfe76"
+    }
+  ]
+}

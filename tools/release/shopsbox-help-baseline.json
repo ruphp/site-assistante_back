@@ -1,0 +1,17 @@
+{
+  "checkedAt": "2026-12-04",
+  "productionRoot": "/srv/apps/sitewidget",
+  "semanticGitBase": "d51db15cb0e39110c7d8f0b870105a116579cf0f",
+  "gitPaths": 893,
+  "productionPresent": 892,
+  "rawIdentical": 608,
+  "crlfOnlyDifferences": 284,
+  "contentDifferences": 0,
+  "missingNotRestored": ["src/Presentation/Http/View/manager/panel/_projectTabs.php"],
+  "configWebSha256": "9453583deac1aa40f3fd6ebda56b5e0c17a56bc60a067321bab4fe0dd0073783",
+  "newRuntimePathsAbsent": 11,
+  "publicProject": 14,
+  "publicModules": ["support"],
+  "publicRun": 1,
+  "productionChanged": false
+}

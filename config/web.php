@@ -400,6 +400,18 @@ $url_rules = [
         'route' => 'api/widget/configuration',
     ],
     [
+        'pattern' => '/api/help/catalog',
+        'route' => 'api/help/catalog',
+    ],
+    [
+        'pattern' => '/api/help/progress-read',
+        'route' => 'api/help-history/progress-read',
+    ],
+    [
+        'pattern' => '/api/help/event',
+        'route' => 'api/help-history/event',
+    ],
+    [
         'pattern' => '/api/open_log',
         'route' => 'api/widget/log-open',
     ],
