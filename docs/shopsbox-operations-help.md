@@ -1,8 +1,9 @@
 # ShopsBox Operations Help: Local Candidate
 
-Not published. No production key14/profile/content/tariff changes. This candidate
-must wait for ShopsBox READY and final release review. Existing one-project
-help-only integration and immutable SDK a24ac6 are reused; no new SDK or account.
+Provider content applied on2026-12-04 after final ShopsBox READY. Host operations
+cutover is coordinated separately. Existing one-project key14 help-only
+integration and immutable SDK a24ac6 are reused; no new SDK/account/credentials
+or tariff changes. The guarded procedure below remains the deployment record.
 
 ## Exact Root Contract
 
@@ -161,10 +162,48 @@ after review), then operations-help-source.py rollback-source with its source
 backup. A later profile/source edit blocks rollback. Profile-only rollback never
 deletes inserted content or shared history. Additional data cleanup requires
 inserted-row hash/reference review; never delete by all result.items or restore
-a broad database snapshot. No execution of this procedure has occurred yet.
+a broad database snapshot. Provider execution has now completed as recorded below.
 
 Rollout-tool checks:31 PHP tests/324 assertions in isolated SQLite (including four
 new profile-plan tests); seed operator PHP lint only, not a live PostgreSQL apply.
 Python checks:five existing source-release tests, six two-file release tests,
 two profile-rollback tests; backup shell syntax and public-check Python syntax
-passed. The public HTTP capture/compare tool has not been run for this candidate.
+passed. Public HTTP capture/compare subsequently passed during the approved apply,
+as recorded below.
+
+## Applied Provider Receipt
+
+Exact two-file source apply and transactional seed/profile merge passed. All old
+profile IDs/order, paths, flags and modules were preserved. Read-only dependency
+hashes and the two post-apply source hashes match the pinned manifest.
+Environment, credential and ShopsBox token hashes remain unchanged.
+
+| Canonical Path | Article | Hint | Tour |
+| --- | --- | --- | --- |
+| /owner/inventory | 50 | 38 | 15 |
+| /owner/buyers | 51 | 39 | 16 |
+| /owner/notifications | 52 | 40 | 17 |
+| /owner/exchange | 53 | 41 | 18 |
+
+Original overview tour5 and original tour revisions were not edited. The private
+profile SHA after merge is5969ff495d92029901c03a2bf9c5eb15d48f1b210a4211a1195bc3a60515d03c.
+The committed inserted-only/content/profile receipt is under
+/srv/apps/sitewidget/runtime/help-operations-5c857a6/receipt.committed.json.
+
+Actual HTTPS QA passed all13 catalogs and exact four new object mappings, all21
+new step views, durable completion, idempotent completion ACK, stale-version409,
+different-user isolation and four article read receipts. Only a synthetic actor
+was used; its exact namespace was cleaned afterwards. Old customer history was
+not modified. Public JSON compared exactly to the fresh pre-apply baseline,
+modules only support, run1; canonical response SHA
+976b36d717ba61d2f25114b99add7ab61f8f59b6c60b0a86f0fc7b83a10285f9.
+
+Protected backup root /srv/backups/sitewidget/shopsbox-operations-help-5c857a6.
+PG custom dump passed pg_restore --list; protected-before.tar.gz was downloaded
+privately and verified SHA256
+b94d366267e09bd0d9af20e8fc0ec4c48bc3ad0767d1867121f49855ce6d4af6.
+Source/content/profile receipts archive SHA256
+6e0013a4c8704339fec6bdcc3f72944123f3bb90e033aa848c9518d30bdf8184.
+No schemas, bots, SMTP/SMS/chat messages, real1C connection, quotas or plans were
+changed by this provider rollout. ShopsBox received provider READY and actual IDs
+for its separate operations cutover.
