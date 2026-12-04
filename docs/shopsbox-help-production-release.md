@@ -98,3 +98,12 @@ upstream, seven-step overview and absence of the standard private embed. ShopsBo
 schema remains42, with no Shop migration. Its final byte audit matched589 files
 to the release; landing/storefront/protected source remained unchanged. Neither
 project's rollout tested delivery by sending real chat messages or SMS.
+
+Final connectivity caveat: after the successful public browser checks, additional
+external desktop/mobile requests from the workstation began timing out before
+HTTP. Fresh server-local and server-DNS HTTPS requests to both ShopsBox hosts and
+SiteWidget still returned200; nginx listens on IPv4/IPv6 port443, maintenance is
+off, and no matching client ban was found in the initial read-only checks. DNS
+resolves to95.81.114.115. The cause is not established; do not label it a VPN or
+application defect without evidence. No firewall/restart/rollback was performed
+to guess at a fix. A separate mobile-network check was requested from the owner.
