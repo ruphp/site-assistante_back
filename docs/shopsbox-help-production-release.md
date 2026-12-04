@@ -1,8 +1,8 @@
 # ShopsBox Help Source Release
 
-Provider applied on 2026-12-04 after the owner's explicit "применяй". One existing
-ShopsBox key14. No new account/project/quota. ShopsBox host activation is coordinated
-separately; provider source and API checks below have completed.
+Provider and ShopsBox applied on 2026-12-04 after the owner's explicit "применяй".
+One existing ShopsBox key14. No new account/project/quota. Provider source and API
+checks below have completed; host cutover receipt follows.
 
 ## Verified Base
 
@@ -90,3 +90,11 @@ source/seed receipt archive SHA256
 7f25fd2e4e570b2ed4638cb3f3a23ac48e812f3359b175c534496b4c301df587.
 Both were downloaded to private /tmp/sitewidget-apply-20261204 with matching
 hashes and mode0600. They contain private operational data and are not in Git.
+
+ShopsBox confirmed production source fb950d3329c6fc8b67e5a8419408f0ac95bc633c,
+intro5/key14/account history enabled. Production kernel checks passed guest401,
+unassigned403, CSRF403, nine catalogs and account snapshots200 through the real
+upstream, seven-step overview and absence of the standard private embed. ShopsBox
+schema remains42, with no Shop migration. Its final byte audit matched589 files
+to the release; landing/storefront/protected source remained unchanged. Neither
+project's rollout tested delivery by sending real chat messages or SMS.
