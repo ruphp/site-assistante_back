@@ -53,3 +53,21 @@ against its latest production commit. Do not claim live integration from mocks.
 Interactive completion conditions, first-owner practical tour auto-start,
 spotlight and removal of redundant success explanations are queued AFTER this
 embed correction, not included in the payload.
+
+## Production Receipt - 2026-12-05
+
+Provider payload from release commit 1a77b58 was applied through the guarded
+four-file manifest. Stable and pinned endpoints returned 200 and the exact
+255074-byte approved artifact. HEAD, ETag 304, CORS, MIME, cache policy and
+400/404/405 rejection checks passed. Protected private files and legacy lib.js
+hashes remained unchanged. The public support-only configuration comparison
+passed with SHA256 976b36d717ba61d2f25114b99add7ab61f8f59b6c60b0a86f0fc7b83a10285f9.
+
+Source rollback archive: /srv/backups/sitewidget/provider-widget-20261205/source-backup.tar.gz.
+Its SHA256 is 700a25fb28f70b4c18b2e8321c1b68cddff4c2514e65165df857eeee62649ae4;
+a local copy was downloaded and independently matched. No database writes or
+service/firewall configuration changes were part of this deployment.
+
+Provider READY was handed to the ShopsBox chat for its live-script browser QA
+and separate two-file host rollout. This receipt alone does not assert that
+the customer-side tag has been published.
