@@ -33,6 +33,9 @@ config/help-widget-builds.php and the one approved JS artifact under
 web/static/sitewidget-widget/SHA.js. The manifest pins before/after hashes and
 read-only guards for the existing lib.js and Cors behavior. No nginx change.
 Compiled JS is an immutable release artifact, not an unrelated binary in Git.
+The production Cors dependency has CRLF bytes SHA b5ae196c1cf4bf9c2732383109e5d67475461de3788508cebd1f8ccc80c9685f;
+its normalized content matches Git SHA9032ea22a8b4e15a9a1544783b44ef7b4f9ff61c7b97c9acc027068c1dcb2b3e.
+The manifest guards the actual bytes. That dependency is not rewritten.
 
 Use provider-widget-source.py check, create a protected source rollback backup
 and snapshot protected file/public-config hashes, then apply-source with its

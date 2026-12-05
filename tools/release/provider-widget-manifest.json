@@ -4,7 +4,7 @@
   "frontendCommit": "0a42b664041deb10a34274c9369e19ea75c4c211",
   "dependencies": [
     {"file":"web/static/lib.js","sha256":"2988ebff7373b985c4388091ea7cbe7c9698b7b48e8c666cf20680539e236a7f"},
-    {"file":"src/Presentation/Http/ApiCorsBehavior.php","sha256":"9032ea22a8b4e15a9a1544783b44ef7b4f9ff61c7b97c9acc027068c1dcb2b3e"}
+    {"file":"src/Presentation/Http/ApiCorsBehavior.php","sha256":"b5ae196c1cf4bf9c2732383109e5d67475461de3788508cebd1f8ccc80c9685f"}
   ],
   "files": [
     {"file":"config/web.php","beforeSha256":"fd2fdb07fd45141c666331188115917d04a805f19c9dca27820c036b292ee679","afterSha256":"93921dee9143031f5fee3899813e78d44f28a1c695a606e5ec86fbcb1c0840f1"},
