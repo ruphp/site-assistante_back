@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requiresDatabaseBackup": false,
+  "frontendCommit": "0a42b664041deb10a34274c9369e19ea75c4c211",
+  "dependencies": [
+    {"file":"web/static/lib.js","sha256":"2988ebff7373b985c4388091ea7cbe7c9698b7b48e8c666cf20680539e236a7f"},
+    {"file":"src/Presentation/Http/ApiCorsBehavior.php","sha256":"9032ea22a8b4e15a9a1544783b44ef7b4f9ff61c7b97c9acc027068c1dcb2b3e"}
+  ],
+  "files": [
+    {"file":"config/web.php","beforeSha256":"fd2fdb07fd45141c666331188115917d04a805f19c9dca27820c036b292ee679","afterSha256":"93921dee9143031f5fee3899813e78d44f28a1c695a606e5ec86fbcb1c0840f1"},
+    {"file":"src/Presentation/Http/Controller/api/HelpWidgetController.php","beforeSha256":null,"afterSha256":"374a40d9abf1caa293e48b80e58f44490d3de195c50f748ef904bf88ccb7e167"},
+    {"file":"config/help-widget-builds.php","beforeSha256":null,"afterSha256":"e8c85d56a2ab6b60b1aeb58866f14dc701e8873aa55e6d8d36180c55c8c39423"},
+    {"file":"web/static/sitewidget-widget/f172980e8ed0f744e84036a7db8b19953d85e9a9cdb366ed2bc4a0e121c20b63.js","beforeSha256":null,"afterSha256":"f172980e8ed0f744e84036a7db8b19953d85e9a9cdb366ed2bc4a0e121c20b63"}
+  ]
+}

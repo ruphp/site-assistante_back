@@ -396,6 +396,10 @@ $url_rules = [
     ],
 ///// API
     [
+        'pattern' => '/widget.js',
+        'route' => 'api/help-widget/script',
+    ],
+    [
         'pattern' => '/api/configuration',
         'route' => 'api/widget/configuration',
     ],

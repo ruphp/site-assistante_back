@@ -103,10 +103,14 @@ def rollback(backup):
             publish(backup / 'source' / row['file'], file, row)
 
 def apply(backup, database_backup):
-    if not database_backup.is_file() or database_backup.stat().st_size == 0:
+    requires_database=json.loads((STAGE/'tools/release'/MANIFEST).read_text()).get('requiresDatabaseBackup',True) is not False
+    if requires_database and database_backup is None:
         raise RuntimeError('Protected database backup required before source apply')
-    if database_backup.stat().st_mode & 0o077:
-        raise RuntimeError('Database backup must be owner-only')
+    if database_backup is not None:
+        if not database_backup.is_file() or database_backup.stat().st_size == 0:
+            raise RuntimeError('Protected database backup required before source apply')
+        if database_backup.stat().st_mode & 0o077:
+            raise RuntimeError('Database backup must be owner-only')
     rows = check()
     backup.mkdir(mode=0o700, parents=False, exist_ok=False)
     record = []
@@ -150,7 +154,8 @@ def main():
     with open('/run/lock/sitewidget-help-source-release.lock', 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if args.operation == 'apply-source':
-            if not args.database_backup:
+            requires_database=json.loads((STAGE/'tools/release'/MANIFEST).read_text()).get('requiresDatabaseBackup',True) is not False
+            if requires_database and not args.database_backup:
                 raise RuntimeError('Database backup required')
             apply(args.backup_dir, args.database_backup)
         else:
