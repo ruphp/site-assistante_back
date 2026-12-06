@@ -32,8 +32,10 @@ Focusing a host editable field or the outer iframe hides the card and dim withou
 completing the action; it stays hidden on that step until a subsequent saved result,
 reload or explicit replay. Missing visible targets suspend rather than navigate.
 
-X dismisses automatic replay for the current browser session/context, not completion.
-Manual restart remains available. Existing viewed-instruction progress does not
+The initial release used session dismissal on X. The subsequent shared SDK fix
+6cf1bd7 supersedes this: X hides only the current document; pending actions return
+after back/reload. A separate explicit opt-out button suppresses future prompts
+until manual restart, without completing the action. Existing viewed-instruction progress does not
 substitute for current application readiness. This is not cross-device account
 history. Old cached SDKs cannot receive interactive payloads without the explicit
 interactive-v1 capability on onboardings, tooltip and allonboardings requests.
@@ -67,3 +69,14 @@ Then interactive-source.py rollback-source with the source backup directory rest
 the exact prior source and standard asset pair. Keep additive columns by default;
 do not run the global migration queue or restore the whole database over live data.
 Restore only the two affected table schema caches if schema changes are undone.
+
+## Shared Lifecycle Follow-Up
+
+Assets-only follow-up source 6cf1bd7 is deployed as standard lib.js SHA256
+ad5bc5f9df25d26c5377cda2606515513dd878b1a3210885f5ed7ca0d1c16bc8;
+CSS remains b3d308a87aefbd751c6418207acb58c7f4fbd094af2391476b7d5dd9767c71a7.
+No backend/schema/pilot rows or client settings changed in this follow-up.
+See history-manifest.json and history-source.py for exact assets and
+guarded rollback. Backup downloaded/verified:
+2fe5e3fdba3773ab3991247f6e91e473cd5fd090a555b098bb1241e92b3e2ac7,
+/srv/backups/sitewidget/interactive-history-6cf1bd7/before.tar.gz.

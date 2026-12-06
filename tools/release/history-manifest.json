@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "requiresDatabaseBackup": false,
+  "sourceCommit": "6cf1bd774fd8be07b2521d2e0aa68b26961880bb",
+  "files": [
+    {
+      "file": "web/static/lib.js",
+      "beforeSha256": "1d0c083f3dfb2264820b212861bd41457a03c32b74a3d92ce8c373684755f15f",
+      "afterSha256": "ad5bc5f9df25d26c5377cda2606515513dd878b1a3210885f5ed7ca0d1c16bc8"
+    },
+    {
+      "file": "web/static/lib.css",
+      "beforeSha256": "b3d308a87aefbd751c6418207acb58c7f4fbd094af2391476b7d5dd9767c71a7",
+      "afterSha256": "b3d308a87aefbd751c6418207acb58c7f4fbd094af2391476b7d5dd9767c71a7"
+    }
+  ]
+}
