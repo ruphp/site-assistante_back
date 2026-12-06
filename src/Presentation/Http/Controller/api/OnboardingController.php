@@ -128,6 +128,14 @@ final class OnboardingController extends ApiController
             $countViewed = min($stepsCount, max(0, (int)$progress->count_viewed));
             $resumeCountViewed = $countViewed >= $stepsCount ? 0 : $countViewed;
             $startSection = $this->sectionForProgress($sections, $resumeCountViewed);
+            $completionSteps = [];
+            if ($onboarding->interaction_mode === 'interactive') {
+                foreach ($sections as $section) {
+                    foreach ($this->activeSteps($section) as $step) {
+                        $completionSteps[] = CompletionCondition::payload($step->completion_selector, $step->completion_attribute, $step->completion_value);
+                    }
+                }
+            }
             $result[] = [
                 'id' => (int)$onboarding->id,
                 'start_url' => $startSection instanceof OnboardingSectionRecord ? (string)$startSection->url : '',
@@ -138,6 +146,8 @@ final class OnboardingController extends ApiController
                 'auto_start' => (bool)$onboarding->auto_start,
                 'count_viewed' => $countViewed,
                 'count_unviewed' => max(0, $stepsCount - $countViewed),
+                'interaction_mode' => (string)$onboarding->interaction_mode,
+                'completion_steps' => $completionSteps,
             ];
         }
 

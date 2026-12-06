@@ -127,6 +127,7 @@ final class InteractiveOnboardingTest extends TestCase
         self::assertSame([], $this->controller()->actionOnboardings(14));
         $this->enableInteractive();
         self::assertCount(1, $this->controller()->actionOnboardings(14));
+        self::assertCount(1, $this->controller()->actionAllonboardings(14)[0]['completion_steps']);
     }
 
     public function testCachedOldSdkNeverReceivesAnInteractiveTourAsManualSteps(): void
