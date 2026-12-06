@@ -6,17 +6,17 @@
   "expectedTour": {"id":6,"public_key":14,"title":"Первые шаги владельца магазина","timeout":0,"type":0,"is_blur":false,"auto_start":false,"is_active":true,"interaction_mode":"informational"},
   "expectedSection": {"id":8,"onboarding_id":6,"url":"/owner","include_children":false,"include_query":false,"is_active":true},
   "expectedSteps": [
-    {"id":24,"section_id":8,"text":"Начните с данных магазина, контактов и сведений о продавце. Не вводите их в окно справки.","selector":"[data-help=\"overview.details\"]","position":2,"sort_order":10,"is_active":true},
+    {"id":24,"section_id":8,"text":"Заполните описание магазина, контакты для покупателей и данные продавца.","selector":"[data-help=\"overview.details\"]","position":2,"sort_order":10,"is_active":true},
     {"id":25,"section_id":8,"text":"Создайте карточку товара. Фотографии, характеристики и варианты добавляются после её создания.","selector":"[data-help=\"overview.products\"]","position":2,"sort_order":20,"is_active":true},
-    {"id":26,"section_id":8,"text":"Подготовьте оформление и проверьте предпросмотр. Черновик ещё не меняет витрину покупателей.","selector":"[data-help=\"overview.appearance\"]","position":2,"sort_order":30,"is_active":true},
-    {"id":27,"section_id":8,"text":"Когда содержимое готово, откройте раздел публикации и проверьте требования. Тур ничего не публикует.","selector":"[data-help=\"overview.publication\"]","position":2,"sort_order":40,"is_active":true}
+    {"id":26,"section_id":8,"text":"Настройте оформление и откройте предварительный просмотр. Сохранённые изменения покупатели увидят только после публикации оформления.","selector":"[data-help=\"overview.appearance\"]","position":2,"sort_order":30,"is_active":true},
+    {"id":27,"section_id":8,"text":"Когда магазин будет готов, откройте «Публикация». Там нужно подтвердить телефон, выбрать адрес магазина и отправить его на проверку.","selector":"[data-help=\"overview.publication\"]","position":2,"sort_order":40,"is_active":true}
   ],
   "tourChanges": {"interaction_mode":"interactive","auto_start":true,"is_blur":true},
   "sectionChanges": {"include_children":true},
   "steps": [
     {"id":24,"text":"Заполните описание магазина, email и телефон, затем сохраните изменения.","selector":"[data-help=\"overview.details\"], [data-help=\"settings.main\"]","completion_selector":"[data-onboarding=\"store-launch\"]","completion_attribute":"data-launch-details","completion_value":"done"},
     {"id":25,"text":"Добавьте хотя бы один товар. Фото, характеристики и варианты можно заполнить после создания карточки.","selector":"[data-help=\"overview.products\"], [data-help=\"products.heading\"], [data-help=\"product.name\"]","completion_selector":"[data-onboarding=\"store-launch\"]","completion_attribute":"data-launch-products","completion_value":"done"},
-    {"id":26,"text":"Настройте оформление и сохраните изменения для витрины. Автосохранённый черновик ещё не меняет оформление покупателей.","selector":"[data-help=\"overview.appearance\"], [data-help=\"editor.tools\"]","completion_selector":"[data-onboarding=\"store-launch\"]","completion_attribute":"data-launch-appearance","completion_value":"done"},
+    {"id":26,"text":"Настройте оформление магазина. Чтобы показать сохранённые изменения покупателям, нажмите «Опубликовать» в редакторе.","selector":"[data-help=\"overview.appearance\"], [data-help=\"editor.tools\"]","completion_selector":"[data-onboarding=\"store-launch\"]","completion_attribute":"data-launch-appearance","completion_value":"done"},
     {"id":27,"text":"Подтвердите телефон, выберите адрес магазина и отправьте его на проверку. Шаг завершится, когда магазин получит статус «Опубликован».","selector":"[data-help=\"overview.publication\"], [data-help=\"publication.status\"]","completion_selector":"[data-onboarding=\"store-launch\"]","completion_attribute":"data-launch-publication","completion_value":"done"}
   ]
 }

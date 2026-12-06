@@ -149,4 +149,51 @@ final class InteractiveOnboardingTest extends TestCase
         self::assertArrayNotHasKey('completion_selector', Yii::$app->db->schema->getTableSchema('sw_onboarding_steps')->columns);
         self::assertSame('First steps', Yii::$app->db->createCommand('SELECT title FROM sw_onboardings WHERE id=1')->queryScalar());
     }
+
+    private function pilot(): \FirstStepsPilotRelease
+    {
+        require_once dirname(__DIR__, 3).'/tools/release/first-steps-pilot.php';
+        $data = json_decode(file_get_contents(dirname(__DIR__, 3).'/migrations/data/shopsbox-interactive-first-steps-20261206.json'), true, flags: JSON_THROW_ON_ERROR);
+        Yii::$app->db->createCommand()->insert('sw_onboardings', $data['expectedTour'])->execute();
+        Yii::$app->db->createCommand()->insert('sw_onboarding_sections', $data['expectedSection'])->execute();
+        foreach ($data['expectedSteps'] as $step) Yii::$app->db->createCommand()->insert('sw_onboarding_steps', $step)->execute();
+        return new \FirstStepsPilotRelease(Yii::$app->db, $data);
+    }
+
+    public function testPilotIsScopedAtomicAndRollbackPreservesOtherTours(): void
+    {
+        $pilot = $this->pilot();
+        $old = OnboardingRecord::findOne(1)->attributes;
+        self::assertFalse($pilot->plan()['writes']);
+        $receipt = null;
+        self::assertTrue($pilot->apply(function (array $data) use (&$receipt) {$receipt = $data;})['applied']);
+        self::assertSame('interactive', OnboardingRecord::findOne(6)->interaction_mode);
+        self::assertSame('data-launch-products', OnboardingStepRecord::findOne(25)->completion_attribute);
+        self::assertSame($old, OnboardingRecord::findOne(1)->attributes);
+        self::assertTrue($pilot->rollback($receipt)['restored']);
+        self::assertSame('informational', OnboardingRecord::findOne(6)->interaction_mode);
+        self::assertNull(OnboardingStepRecord::findOne(25)->completion_attribute);
+        self::assertTrue($pilot->rollback($receipt)['alreadyRestored']);
+        self::assertSame($old, OnboardingRecord::findOne(1)->attributes);
+    }
+
+    public function testFailedReceiptRollsBackAllPilotWrites(): void
+    {
+        $pilot = $this->pilot();
+        try {$pilot->apply(static function () {throw new \RuntimeException('Storage unavailable');}); self::fail('Expected receipt failure');}
+        catch (\RuntimeException $error) {self::assertSame('Storage unavailable', $error->getMessage());}
+        self::assertSame('informational', OnboardingRecord::findOne(6)->interaction_mode);
+        self::assertNull(OnboardingStepRecord::findOne(24)->completion_attribute);
+    }
+
+    public function testPilotRollbackRefusesPostReleaseEdits(): void
+    {
+        $pilot = $this->pilot();
+        $receipt = null;
+        $pilot->apply(function (array $data) use (&$receipt) {$receipt = $data;});
+        Yii::$app->db->createCommand()->update('sw_onboarding_steps', ['text' => 'Owner updated this text'], ['id' => 24])->execute();
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Post-release pilot edit');
+        $pilot->rollback($receipt);
+    }
 }
