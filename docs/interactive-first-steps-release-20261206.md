@@ -80,3 +80,23 @@ See history-manifest.json and history-source.py for exact assets and
 guarded rollback. Backup downloaded/verified:
 2fe5e3fdba3773ab3991247f6e91e473cd5fd090a555b098bb1241e92b3e2ac7,
 /srv/backups/sitewidget/interactive-history-6cf1bd7/before.tar.gz.
+
+## Latest Footer And Client Configuration
+
+The latest standard SDK runtime source is d849f5a (package 36feaaa), including
+joint card/target placement, compact red-icon opt-out and the shared outline tab
+icon in the resumption note. The opt-out label names the current configured tour.
+Latest JS SHA256: 7a20c88f4d97cbe1baa7614daeea80d4883ceb39149357ab4a0fb548fdabaa98.
+CSS SHA256 remains b3d308a87aefbd751c6418207acb58c7f4fbd094af2391476b7d5dd9767c71a7.
+See caption-manifest.json for the exact last two-asset delta. Its private backup,
+/srv/backups/sitewidget/interactive-caption-d849f5a/before.tar.gz, was downloaded
+and verified as d700cfda7062ec614f7da5236e5af1218880e92c8bc41a8c5e647aded86577ac.
+
+A separately requested normal configuration correction scopes tour 6 to /owner
+only: section 8 include_children=false and step selectors 24-27 are respectively
+overview.details, overview.products, overview.appearance and overview.publication.
+The generic SDK is unchanged for this client-specific configuration. Conditions,
+mode, auto-start, text, IDs and progress were preserved. The CAS operator is
+first-steps-overview-scope.php; full before/after receipt is private at
+runtime/private/interactive-cba6585/overview-scope-receipt.json and downloaded.
+Its rollback restores only those five fields and refuses post-change edits.
