@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "requiresDatabaseBackup": true,
+  "backendSource": "cba6585",
+  "frontendSource": "f69099e",
+  "files": [
+    {
+      "file": "src/Presentation/Http/Controller/api/OnboardingController.php",
+      "beforeSha256": "cff8b661bd1c75d71ac2b4caf97f810e339d42b40a4b974ca7b0b42d49d457ec",
+      "afterSha256": "6975060a383604e85259f32ffc5113a61aefd212834a1432c14c75fbb091c6a1"
+    },
+    {
+      "file": "src/Modules/Onboarding/Domain/CompletionCondition.php",
+      "beforeSha256": null,
+      "afterSha256": "9533e576013477b55fb1c42db1727e1b7f8a98143bc61c04c39f8cec1db43597"
+    },
+    {
+      "file": "src/Modules/Onboarding/Infrastructure/YiiActiveRecord/OnboardingRecord.php",
+      "beforeSha256": "f2f08e4f77cdda840dc2c91c82c7ebba0a8ca204605d44649695e796172c9f90",
+      "afterSha256": "78df3b25e783fee3a0268a1cea4c36e63a7f6b22cd05741b971a75adceb71b68"
+    },
+    {
+      "file": "src/Modules/Onboarding/Infrastructure/YiiActiveRecord/OnboardingStepRecord.php",
+      "beforeSha256": "8b5ca3fde5a04c73005678eafd1a843ee530a960ad67a4fa4e258ba5e99ecaec",
+      "afterSha256": "2f32fd60a6354b16e35632cdf88e6e6d5fe24966938f3d62f9b664e56c286f03"
+    },
+    {
+      "file": "src/Presentation/Http/Controller/manager/OnboardingController.php",
+      "beforeSha256": "7a533f37ccdf6ad589fb57c03cd65db455f130c6aa351c75c4666afe09ede765",
+      "afterSha256": "a8ad153fc678d46a5e423fed8057c2d5e964ec8d1cca8e630e4a5ed6891bb827"
+    },
+    {
+      "file": "src/Presentation/Http/View/manager/onboarding/form.php",
+      "beforeSha256": "49a8671f7c2c513ce0f6e8aca753d07401dd9138f2a037eae8f6de4ff33e6408",
+      "afterSha256": "df769545a18567942276ff0f675f551f45bfc0f2b830cb09a7568bc8210040b3"
+    },
+    {
+      "file": "src/Presentation/Http/View/manager/onboarding/steps.php",
+      "beforeSha256": "f156bfa7c3e69225cfd61786a1243b82d2eb7c62f187c3e487878995b063a807",
+      "afterSha256": "58d7d7edb3fcdf0d8eb86ad4a42c8669bdd8313a38711a48ee61208c4a5f64c8"
+    },
+    {
+      "file": "migrations/m261206_000001_interactive_onboarding.php",
+      "beforeSha256": null,
+      "afterSha256": "8be39afe037ed759d4954f5825d431e753e778bd25a978a3a540d46f51cfa8f8"
+    },
+    {
+      "file": "migrations/data/shopsbox-interactive-first-steps-20261206.json",
+      "beforeSha256": null,
+      "afterSha256": "5f6c8b038ffa120af656f02fe775d6a43175ac319fe3aa307381bb637c6ac413"
+    },
+    {
+      "file": "web/static/lib.css",
+      "beforeSha256": "291ba7b9a1ec6a739f31196f9d331d73191c9a55f7db9c97257e4981b6bfcfe7",
+      "afterSha256": "b3d308a87aefbd751c6418207acb58c7f4fbd094af2391476b7d5dd9767c71a7"
+    },
+    {
+      "file": "web/static/lib.js",
+      "beforeSha256": "b14ea9e9ea02ce2e23a80e0cd671b552362e9986d2f74f664042028af993e283",
+      "afterSha256": "1d0c083f3dfb2264820b212861bd41457a03c32b74a3d92ce8c373684755f15f"
+    }
+  ]
+}
