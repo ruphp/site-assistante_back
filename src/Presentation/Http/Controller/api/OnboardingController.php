@@ -4,6 +4,7 @@ namespace app\Presentation\Http\Controller\api;
 
 use app\Infrastructure\YiiActiveRecord\Roles;
 use app\Modules\Onboarding\Domain\OnboardingPlanLimit;
+use app\Modules\Onboarding\Domain\CompletionCondition;
 use app\Modules\Onboarding\Infrastructure\YiiActiveRecord\OnboardingHintRecord;
 use app\Modules\Onboarding\Infrastructure\YiiActiveRecord\OnboardingHintRoleRecord;
 use app\Modules\Onboarding\Infrastructure\YiiActiveRecord\OnboardingHintUrlRecord;
@@ -50,6 +51,10 @@ final class OnboardingController extends ApiController
 
         $result = [];
         foreach ($query->all() as $onboarding) {
+            $interactive = $onboarding->interaction_mode === 'interactive';
+            if ($interactive && Yii::$app->request->get('onboarding_capability') !== 'interactive-v1') {
+                continue;
+            }
             if (!$this->rolesAllowed($publicKey, OnboardingRoleRecord::find()->where(['onboarding_id' => $onboarding->id])->select('role_id')->column())) {
                 continue;
             }
@@ -61,8 +66,11 @@ final class OnboardingController extends ApiController
             }
 
             $progress = $this->progress($publicKey, (int)$onboarding->id);
-            if ($progress->is_finished && $id <= 0) {
+            if ($progress->is_finished && $id <= 0 && !$interactive) {
                 continue;
+            }
+            if ($interactive) {
+                $sections = $allSections;
             }
 
             $stepsCount = $this->stepsCount($onboarding);
@@ -75,6 +83,7 @@ final class OnboardingController extends ApiController
                 'title' => (string)$onboarding->title,
                 'type' => (int)$onboarding->type,
                 'auto_start' => (bool)$onboarding->auto_start,
+                'interaction_mode' => (string)$onboarding->interaction_mode,
                 'repeat_count' => 0,
                 'data' => array_map(
                     fn(OnboardingSectionRecord $section): array => $this->sectionPayload(
@@ -101,6 +110,9 @@ final class OnboardingController extends ApiController
         $result = [];
 
         foreach (OnboardingRecord::find()->where(['public_key' => $publicKey, 'is_active' => true])->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC])->all() as $onboarding) {
+            if ($onboarding->interaction_mode === 'interactive' && Yii::$app->request->get('onboarding_capability') !== 'interactive-v1') {
+                continue;
+            }
             if (!$this->rolesAllowed($publicKey, OnboardingRoleRecord::find()->where(['onboarding_id' => $onboarding->id])->select('role_id')->column())) {
                 continue;
             }
@@ -291,6 +303,7 @@ final class OnboardingController extends ApiController
             'text' => trim((string)$step->text) !== '' ? (string)$step->text : ($hint instanceof OnboardingHintRecord ? (string)$hint->content : ''),
             'selector' => $this->stepSelector($step, $hint),
             'position' => (int)($step->position ?? ($hint instanceof OnboardingHintRecord ? $hint->position : 2)),
+            'completion' => CompletionCondition::payload($step->completion_selector, $step->completion_attribute, $step->completion_value),
         ];
     }
 

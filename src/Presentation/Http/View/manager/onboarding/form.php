@@ -23,6 +23,7 @@ $this->title = $onboarding->isNewRecord ? 'Создать сценарий' : '�
 
     <h3><?= Html::encode($this->title) ?></h3>
     <?= Html::beginForm('', 'post', ['class' => 'uk-form-stacked sw-form-panel sw-help-form']) ?>
+        <?= Html::errorSummary($onboarding, ['class' => 'uk-alert uk-alert-danger']) ?>
         <div class="uk-margin">
             <?= Html::label('Название сценария', 'nav-title', ['class' => 'uk-form-label']) ?>
             <?= Html::input('text', 'Onboarding[title]', $onboarding->title, ['id' => 'nav-title', 'class' => 'uk-input', 'required' => true]) ?>
@@ -39,6 +40,10 @@ $this->title = $onboarding->isNewRecord ? 'Создать сценарий' : '�
             <div class="uk-flex uk-flex-middle uk-margin-top">
                 <label><?= Html::checkbox('Onboarding[is_active]', (bool)$onboarding->is_active) ?> Включен</label>
             </div>
+        </div>
+        <div class="uk-margin">
+            <?= Html::label('Тип тура', 'nav-interaction-mode', ['class' => 'uk-form-label']) ?>
+            <?= Html::dropDownList('Onboarding[interaction_mode]', $onboarding->interaction_mode ?? 'informational', ['informational' => 'Ознакомительный', 'interactive' => 'Интерактивный'], ['id' => 'nav-interaction-mode', 'class' => 'uk-select']) ?>
         </div>
         <div class="uk-margin">
             <label><?= Html::checkbox('Onboarding[is_blur]', (bool)$onboarding->is_blur) ?> Затемнять страницу вокруг активного элемента</label>

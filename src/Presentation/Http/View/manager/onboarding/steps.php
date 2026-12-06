@@ -50,6 +50,7 @@ $positions = [0 => 'Сверху', 1 => 'Справа', 2 => 'Снизу', 3 => 
 
     <h4 class="uk-margin-large-top"><?= $editStep->isNewRecord ? 'Новый шаг' : 'Редактировать шаг' ?></h4>
     <?= Html::beginForm('', 'post', ['class' => 'uk-form-stacked sw-form-panel sw-help-form']) ?>
+        <?= Html::errorSummary($editStep, ['class' => 'uk-alert uk-alert-danger']) ?>
         <?= $editStep->isNewRecord ? '' : Html::hiddenInput('OnboardingStep[id]', (string)$editStep->id) ?>
         <div class="uk-grid-small" uk-grid>
             <div class="uk-width-1-2@m">
@@ -79,6 +80,21 @@ $positions = [0 => 'Сверху', 1 => 'Справа', 2 => 'Снизу', 3 => 
             <?= Html::textarea('OnboardingStep[text]', (string)$editStep->text, ['id' => 'step-text', 'class' => 'uk-textarea', 'rows' => 4]) ?>
         </div>
         <label><?= Html::checkbox('OnboardingStep[is_active]', (bool)$editStep->is_active) ?> Включен</label>
+        <fieldset class="uk-fieldset uk-margin">
+            <legend class="uk-legend">Условие выполнения</legend>
+            <div class="uk-margin">
+                <?= Html::label('CSS-селектор состояния', 'step-completion-selector', ['class' => 'uk-form-label']) ?>
+                <?= Html::input('text', 'OnboardingStep[completion_selector]', (string)$editStep->completion_selector, ['id' => 'step-completion-selector', 'class' => 'uk-input', 'maxlength' => 1000]) ?>
+            </div>
+            <div class="uk-margin">
+                <?= Html::label('Data-атрибут', 'step-completion-attribute', ['class' => 'uk-form-label']) ?>
+                <?= Html::input('text', 'OnboardingStep[completion_attribute]', (string)$editStep->completion_attribute, ['id' => 'step-completion-attribute', 'class' => 'uk-input', 'maxlength' => 64, 'placeholder' => 'data-state']) ?>
+            </div>
+            <div class="uk-margin">
+                <?= Html::label('Ожидаемое значение', 'step-completion-value', ['class' => 'uk-form-label']) ?>
+                <?= Html::input('text', 'OnboardingStep[completion_value]', (string)$editStep->completion_value, ['id' => 'step-completion-value', 'class' => 'uk-input', 'maxlength' => 64, 'placeholder' => 'done']) ?>
+            </div>
+        </fieldset>
         <div class="uk-margin">
             <?= Html::submitButton($editStep->isNewRecord ? 'Добавить шаг' : 'Сохранить шаг', ['class' => 'uk-button uk-button-primary']) ?>
             <?php if (!$editStep->isNewRecord): ?>

@@ -135,6 +135,7 @@ final class OnboardingController extends ManagerController
             return $this->redirect($this->projectUrl('/manager/onboarding', $projectId));
         }
 
+        $invalidStep = null;
         if (Yii::$app->request->isPost) {
             $data = Yii::$app->request->post('OnboardingStep', []);
             $step = empty($data['id'])
@@ -147,17 +148,24 @@ final class OnboardingController extends ManagerController
                 $step->position = (int)($data['position'] ?? 2);
                 $step->sort_order = (int)($data['sort_order'] ?? 100);
                 $step->is_active = (bool)($data['is_active'] ?? false);
-                $step->save();
+                $step->completion_selector = trim((string)($data['completion_selector'] ?? ''));
+                $step->completion_attribute = trim((string)($data['completion_attribute'] ?? ''));
+                $step->completion_value = trim((string)($data['completion_value'] ?? ''));
+                if (!$step->save()) {
+                    $invalidStep = $step;
+                }
             }
 
-            return $this->redirect($this->projectUrl('/manager/onboarding/steps', $projectId, ['sectionId' => $section->id]));
+            if ($invalidStep === null) {
+                return $this->redirect($this->projectUrl('/manager/onboarding/steps', $projectId, ['sectionId' => $section->id]));
+            }
         }
 
         return $this->render('steps', [
             'onboarding' => OnboardingRecord::findOne($section->onboarding_id),
             'section' => $section,
             'steps' => OnboardingStepRecord::find()->where(['section_id' => $section->id])->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC])->all(),
-            'editStep' => $this->editableStep($section),
+            'editStep' => $invalidStep ?? $this->editableStep($section),
             'hints' => OnboardingHintRecord::find()->where(['public_key' => $publicKey])->orderBy(['title' => SORT_ASC])->all(),
             'activeProject' => $this->activeProject,
         ]);
@@ -284,11 +292,13 @@ final class OnboardingController extends ManagerController
             $onboarding->auto_start = (bool)($data['auto_start'] ?? false);
             $onboarding->is_active = (bool)($data['is_active'] ?? false);
             $onboarding->sort_order = (int)($data['sort_order'] ?? 100);
-            if ($onboarding->save() && $limit->rolesEnabled) {
-                $this->saveRoles((int)$onboarding->id, Yii::$app->request->post('role_ids', []), true);
+            $onboarding->interaction_mode = (string)($data['interaction_mode'] ?? $onboarding->interaction_mode ?? 'informational');
+            if ($onboarding->save()) {
+                if ($limit->rolesEnabled) {
+                    $this->saveRoles((int)$onboarding->id, Yii::$app->request->post('role_ids', []), true);
+                }
+                return $this->redirect($this->projectUrl('/manager/onboarding', $projectId));
             }
-
-            return $this->redirect($this->projectUrl('/manager/onboarding', $projectId));
         }
 
         return $this->render('form', [
