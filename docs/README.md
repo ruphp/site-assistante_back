@@ -7,6 +7,7 @@
 
 ## Пользовательские инструкции
 
+- [Домены и явное разрешение поддоменов](user-guide/domains.md).
 - [Туры, подсказки и выполнение действий](user-guide/onboarding.md).
 - [Онлайн-поддержка и готовые вопросы](user-guide/support-questions.md).
 - [Доставка SMS-заданий менеджеру](sms-delivery/README.md).

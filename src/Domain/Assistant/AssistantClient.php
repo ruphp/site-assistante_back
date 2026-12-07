@@ -32,11 +32,24 @@ final class AssistantClient
 
     public function allowsHost(string $host): bool
     {
+        $host = $this->normalizeHost($host);
         if ($host === '') {
             return false;
         }
 
-        return in_array($host, $this->allowedHosts(), true);
+        foreach ($this->allowedHosts() as $allowed) {
+            if ($allowed === $host) {
+                return true;
+            }
+            if (str_starts_with($allowed, '*.')) {
+                $suffix = substr($allowed, 1);
+                if (strlen($host) > strlen($suffix) && str_ends_with($host, $suffix)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private function hostFromDomain(string $domain): string
@@ -45,14 +58,36 @@ final class AssistantClient
             return '';
         }
 
-        $host = parse_url($domain, PHP_URL_HOST);
-
-        if ($host !== null) {
-            return $host;
+        $parts = parse_url(str_contains($domain, '://') ? $domain : 'https://' . $domain);
+        if ($parts === false || !in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            || isset($parts['user']) || isset($parts['pass'])) {
+            return '';
         }
 
-        $host = parse_url('https://' . $domain, PHP_URL_HOST);
+        $host = strtolower(rtrim($parts['host'] ?? '', '.'));
+        if (str_starts_with($host, '*.')) {
+            $base = substr($host, 2);
+            return $this->normalizeHost($base) !== '' && str_contains($base, '.')
+                && !filter_var($base, FILTER_VALIDATE_IP) ? '*.' . $base : '';
+        }
 
-        return $host ?: '';
+        return $this->normalizeHost($host);
+    }
+
+    private function normalizeHost(string $host): string
+    {
+        $host = strtolower(rtrim($host, '.'));
+        if (filter_var(trim($host, '[]'), FILTER_VALIDATE_IP)) {
+            return $host;
+        }
+        if (strlen($host) > 253 || !preg_match('/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/D', $host)) {
+            return '';
+        }
+        foreach (explode('.', $host) as $label) {
+            if (strlen($label) > 63) {
+                return '';
+            }
+        }
+        return $host;
     }
 }

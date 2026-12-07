@@ -17,7 +17,7 @@ $this->title = 'Подключение';
     <?= $form->field($params, 'domain')->label('Адрес сайта')->textInput([
         'class' => 'uk-input uk-form-width-large',
         'placeholder' => 'https://example.ru',
-    ])->hint('Укажите адрес с https://. Для каждого сайта нужен свой проект.') ?>
+    ])->hint('Перечислите разрешённые домены через запятую. example.ru разрешает только этот домен, shop.example.ru - только указанный поддомен, *.example.ru - все его поддомены, но не сам example.ru. Основной домен и www указываются отдельно. Адрес с https:// также допустим.') ?>
 
     <details class="uk-margin">
         <summary>Дополнительные параметры</summary>

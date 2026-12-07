@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "requiresDatabaseBackup": false,
+  "files": [
+    {
+      "file": "src/Presentation/Http/View/manager/panel/settings.php",
+      "beforeSha256": "c80774d3d59e8ac0e68d3708a9a145f6ef81c69b5abfc781144e7395d6354c0d",
+      "afterSha256": "ce70103e938c14b8792cd60877e7280ab59a86544488a78ab8cb8bbe9613814f"
+    },
+    {
+      "file": "src/Domain/Assistant/AssistantClient.php",
+      "beforeSha256": "45284985b043a61d0434326e2887373dc9b4140d998f3fdedd1ea315871b2b58",
+      "afterSha256": "799c5a2f05b294ea41c2c1df655c84523445819614c1d14c6494df688a598bd6"
+    },
+    {
+      "file": "src/Application/Assistant/AssistantAccessGuard.php",
+      "beforeSha256": "839cf6a037354d4ef2b224eaef41cb72a09a95570eda3cd1d4429728630124ed",
+      "afterSha256": "d547b5fb47c9887d856dfdfe1532cd706ccfac2404150c50b2dfad07b9d6afbd"
+    },
+    {
+      "file": "web/static/lib.js",
+      "beforeSha256": "79a5b014565fd8f99ec0d256beb6e53e20bc291c17df8fe8c0aa8dbb893527c2",
+      "afterSha256": "4e9bf0b2c88eb8aa43511f5fc6d8abc10a929f356ae96eec04ba5e87698d1c60"
+    }
+  ],
+  "dependencies": [
+    {
+      "file": "web/static/lib.css",
+      "sha256": "b3d308a87aefbd751c6418207acb58c7f4fbd094af2391476b7d5dd9767c71a7"
+    },
+    {
+      "file": ".env",
+      "sha256": "2a151dd3b42f62c16b4d3ba21e043934e44c3ebbb26691a18a2a47eafe3780a1"
+    },
+    {
+      "file": "config/web.php",
+      "sha256": "93921dee9143031f5fee3899813e78d44f28a1c695a606e5ec86fbcb1c0840f1"
+    },
+    {
+      "file": "runtime/private/shopsbox-owner-help.json",
+      "sha256": "5969ff495d92029901c03a2bf9c5eb15d48f1b210a4211a1195bc3a60515d03c"
+    },
+    {
+      "file": "web/custom/custom_14.css",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}
