@@ -1,0 +1,59 @@
+# Existing User Profile And UUID IDs
+
+## Published Provider Changes
+
+The standard SDK now reads the existing `_user` for support contacts, while
+`supportContext` remains only the local account/store namespace. New embeds must
+not create `supportUser`. Reading that old field is retained only for the rolling
+upgrade of already deployed embeds; `api.setSupportContext(context, user)` removes
+it and atomically updates `_user`, ordinary auth and API defaults. The capability
+is `supportContextUser: true`.
+
+For cached old clients, keep initial `_user` fields null and apply the account in
+the script load callback only when that capability exists. Do not send private
+profile data before checking the client. The existing scoped random chat visitor
+stays separate from the external account ID; account ID alone does not open a chat.
+
+SDK SHA256 d51140479ee77fcb401f66e7de63ddb88e39b995ea5e8ffb76202b315fbe4163.
+CSS remains b3d308a87aefbd751c6418207acb58c7f4fbd094af2391476b7d5dd9767c71a7.
+The one-asset backup was downloaded and verified before application:
+`/srv/backups/sitewidget/standard-user-20261208/before.tar.gz`, SHA256
+82bcc3def602f61d1ba03be112c019f250ee60f371440bc5b61d3b78eab5f9f8.
+No provider backend runtime, CSS, routes, CSP or secrets changed.
+
+## Existing UUID Setting
+
+Project14 uses the ordinary existing `is_uuid` checkbox, now0 ->1 by exact
+single-field CAS. The existing UUID mapping implementation is unchanged. The
+preflight found zero registered user progress rows, zero numeric user rows and
+zero UUID mappings;50anonymous progress rows were preserved without conversion,
+deletion or reset. Only two project14 query-cache keys were invalidated; there was
+no global cache flush or settings change in another project.
+
+Private full-row before receipt SHA256
+b820cdf874c761fdf4827ccef70b0127263edf0858e6f64fea54c21abe3af775
+was downloaded/verified before CAS. After receipt SHA256
+9795e5d29eee60bfd291e84902811f8bac24640f787f09437f4402f8a0874a09
+is also downloaded/verified. Both live cached flag readers report1. The operation
+did not create user mappings or write history. Real account requests can create
+their ordinary project-scoped UUID mapping later; no QA UUID is inserted in prod.
+
+## Checks And Remaining Cutover
+
+Six browser cases at320/390/1440 cover standard `_user` with UUID plus legacy
+bootstrap compatibility: A/B/A, two stores, logout, delayed response isolation,
+known contacts without prompts, removal of the deprecated property and avatar
+fallback. Repeated with actual HTTPS SDK and browser-response SHA verification;
+all provider APIs mocked, no chats/SMS/FCM sent. Twenty-one voluntary-contact
+regressions pass. Existing UUID behavior unit1test/9assertions passes in isolated
+SQLite. TypeScript diagnostics59 versus previous60; full typecheck is not green.
+
+The first asset-hash test failure was fixture encoding: the mock HTML lacked a
+UTF-8 declaration, so Chromium re-encoded the response body. The fixture now
+declares UTF-8; it was not a production SDK mismatch. The initial8c candidate was
+superseded by the finald511 build before publication.
+
+ShopsBox cutover to `_user` and real database ID still needs its separate guarded
+host release and actual bootstrap/cached-client tests. The previous supportUser
+host embed remains compatible meanwhile. Do not claim that `_user.id` on the host
+is already populated based solely on this provider publication.
