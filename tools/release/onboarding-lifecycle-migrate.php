@@ -1,0 +1,30 @@
+<?php
+$root='/var/www/sitewidget';
+require $root.'/vendor/autoload.php';
+Dotenv\Dotenv::createImmutable($root)->load();
+define('YII_ENV','prod');define('YII_DEBUG',false);
+require $root.'/vendor/yiisoft/yii2/Yii.php';
+Yii::setAlias('@app',$root);
+$web=require $root.'/config/web.php';
+new yii\console\Application(['id'=>$web['id'],'basePath'=>$root,'components'=>['db'=>$web['components']['db'],'cache'=>$web['components']['cache']]]);
+$db=Yii::$app->db;$db->enableSchemaCache=false;
+$version='m261207_000001_onboarding_before_step';
+if($db->createCommand('SELECT COUNT(*) FROM migration WHERE version=:version',[':version'=>$version])->queryScalar()!=0)throw new RuntimeException('Migration already recorded');
+$before=$db->schema->getTableSchema('sw_onboardings',true)->columnNames;
+if(in_array('requires_before_step',$before,true))throw new RuntimeException('Column baseline changed');
+$private=$root.'/runtime/private/onboarding-lifecycle-20261207';
+if(!is_dir($private)&&!mkdir($private,0700))throw new RuntimeException('Private directory failed');
+$f=fopen($private.'/migration.json','x');if(!$f)throw new RuntimeException('Migration receipt exists');chmod($private.'/migration.json',0600);
+fwrite($f,json_encode(['version'=>$version,'beforeColumns'=>$before,'operation'=>'add nullable-free default-false compatibility flag only'],JSON_THROW_ON_ERROR));fflush($f);fsync($f);fclose($f);
+require $root.'/migrations/'.$version.'.php';
+$db->transaction(function()use($db,$version,$before){
+    $db->createCommand("SET LOCAL lock_timeout='5s'")->execute();
+    $migration=new $version(['db'=>$db]);
+    $migration->safeUp();
+    $after=$db->schema->getTableSchema('sw_onboardings',true)->columnNames;
+    if(array_values(array_diff($after,$before))!==['requires_before_step']||array_diff($before,$after))throw new RuntimeException('Unexpected schema delta');
+    if((int)$db->createCommand('SELECT COUNT(*) FROM sw_onboardings WHERE requires_before_step=true')->queryScalar()!==0)throw new RuntimeException('Unexpected enabled compatibility flags');
+    $db->createCommand()->insert('migration',['version'=>$version,'apply_time'=>time()])->execute();
+});
+$db->enableSchemaCache=true;$db->schema->refreshTableSchema('sw_onboardings');
+echo "PASS exact one additive migration; existing tours remain unchanged\n";
