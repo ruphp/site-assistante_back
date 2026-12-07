@@ -1,13 +1,13 @@
 {
   "version": 1,
   "requiresDatabaseBackup": true,
-  "frontendSource": "18d3ba4bfdb0e8ce2bf994ec36dae5510f878e41",
-  "backendSource": "12a71675831eb5ec5117d5f420d9e1ddb55c7298",
+  "frontendSource": "7d36d06e76d30b1b80d141c8ca65e2a8b25ca6ff",
+  "backendSource": "c4a1d11cc11a32e6b8558738635457eaad2c6a13",
   "files": [
     {
       "file": "web/static/lib.js",
       "beforeSha256": "2c40cedb6b562a75b3186ae1f48c0236b925c8c73f5f577085e0700d2c41963e",
-      "afterSha256": "5da24769a76a7ae4023561e18015cfe91549ad8d9ffdf6b174c257976fd0056f"
+      "afterSha256": "2ddb6706d0711d8b7d44bb687530fa1ff8d5fc16280218acd4423f5d7491f16b"
     },
     {
       "file": "migrations/m261207_000001_onboarding_before_step.php",
