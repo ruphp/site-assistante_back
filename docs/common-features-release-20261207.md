@@ -169,3 +169,26 @@ beforeStep7шагов на3ширинах прошли. PHP-render admin + nativ
 3ширинах прошёл, включая actualAPIhint42 и LIVESDK. Реальных чатов/SMS/FCM из QA нет.
 Android уже показывает name/email/phone; новый APK для отображения этих полей
 не требуется. Физическое устройство для этого сценария не проверялось.
+
+### Подключение Профиля На ShopsBox Завершено
+
+После предыдущей записи host подключение опубликовано отдельно: runtime
+ec16f8b7d812997a5d034a21446b6de58e6dd46c, source85aab0f. Теперь это LIVE, а не
+ожидающий прототип. 3 runtime-файла и2 generated autoload maps с одной новой
+записью,663 runtime-файла/52миграции; БД не менялась. Backup
+b9de3ab533afaa4951d00a6af189776b8e89a7fb971372749afeb3ee0dbb72f2
+скачан/проверен до применения. Первое применение откатилось из-за неверного
+ожидания verifier: demo account без подтверждённого телефона штатно получал302
+на публикации и на старом source. Изменён только verifier; повтор прошёл.
+
+Production12read-onlyresponses подтвердили профиль только в owner/private
+no-store ответах, public/preview без него. Actual production SSR+HTTPS bootstrap
+и SDK167: Chrome390/Firefox390, переданные3поля, A/B/A и восстановление своего
+диалога PASS. Local actualSSR/SDK320/390/1440, два магазина одного владельца,
+oldSDK failclosed, guest/public и JSON_HEX XSS PASS;577tests/1842assertions.
+Все support HTTP/WS перехвачены, реальных сообщений0. _user/is_uuid/14settings
+и URL-политика не менялись; старые анонимные диалоги не объединялись.
+
+Host инструкции: docs/integrations/owner-support-profile.md и
+docs/releases/owner-support-profile-20261207.md. Host GitHub push отдельно ожидает
+human подтверждения по его README; это не препятствует уже выполненному deploy.
