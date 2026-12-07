@@ -73,6 +73,22 @@ final class BeforeStepCapabilityTest extends TestCase
         self::assertSame([], $this->controller(['id'=>901,'onboarding_lifecycle'=>'before-step-v1','pathname'=>'/owner/products'])->actionTooltip(77));
     }
 
+    public function testInvitationGateAndPayloadDoNotAffectInteractiveGuides(): void
+    {
+        $db=Yii::$app->db;
+        $db->createCommand()->addColumn('sw_onboardings','invitation_enabled','boolean DEFAULT 0')->execute();
+        $db->createCommand()->addColumn('sw_onboardings','invitation_text','text DEFAULT ""')->execute();
+        $db->schema->refreshTableSchema('sw_onboardings');
+        $db->createCommand()->update('sw_onboardings',['invitation_enabled'=>true,'invitation_text'=>'Custom invitation'],['id'=>902])->execute();
+        self::assertSame([], $this->controller(['id'=>902])->actionTooltip(77));
+        $data=$this->controller(['id'=>902,'onboarding_invitation'=>'invitation-v1'])->actionTooltip(77);
+        self::assertTrue($data[0]['invitation_enabled']);self::assertSame('Custom invitation',$data[0]['invitation_text']);
+        self::assertSame([], $this->controller()->actionAllonboardings(77));
+        $db->createCommand()->update('sw_onboardings',['interaction_mode'=>'interactive'],['id'=>902])->execute();
+        $data=$this->controller(['id'=>902,'onboarding_capability'=>'interactive-v1'])->actionTooltip(77);
+        self::assertFalse($data[0]['invitation_enabled']);
+    }
+
     public function testMigrationAddsOnlyDefaultFalseFlag(): void
     {
         $db=Yii::$app->db;
@@ -83,5 +99,17 @@ final class BeforeStepCapabilityTest extends TestCase
         ob_start();try{$migration->safeUp();}finally{ob_end_clean();}
         $after=$db->createCommand('SELECT * FROM sw_onboardings ORDER BY id')->queryAll();
         foreach($after as $index=>$row){self::assertFalse((bool)$row['requires_before_step']);unset($row['requires_before_step']);self::assertSame($before[$index],$row);}
+    }
+
+    public function testInvitationMigrationPreservesExistingGuidesAndDefaultsOff(): void
+    {
+        $db=Yii::$app->db;
+        $before=$db->createCommand('SELECT * FROM sw_onboardings ORDER BY id')->queryAll();
+        require_once dirname(__DIR__,4).'/migrations/m261207_000002_onboarding_invitation.php';
+        ob_start();try{(new \m261207_000002_onboarding_invitation(['db'=>$db]))->safeUp();}finally{ob_end_clean();}
+        foreach($db->createCommand('SELECT * FROM sw_onboardings ORDER BY id')->queryAll() as $index=>$row){
+            self::assertFalse((bool)$row['invitation_enabled']);self::assertSame('',$row['invitation_text']);
+            unset($row['invitation_enabled'],$row['invitation_text']);self::assertSame($before[$index],$row);
+        }
     }
 }

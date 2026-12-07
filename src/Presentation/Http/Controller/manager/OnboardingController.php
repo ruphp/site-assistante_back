@@ -294,6 +294,8 @@ final class OnboardingController extends ManagerController
             $onboarding->sort_order = (int)($data['sort_order'] ?? 100);
             $onboarding->interaction_mode = (string)($data['interaction_mode'] ?? $onboarding->interaction_mode ?? 'informational');
             $onboarding->requires_before_step = (bool)($data['requires_before_step'] ?? $onboarding->getAttribute('requires_before_step') ?? false);
+            $onboarding->invitation_enabled = $onboarding->interaction_mode !== 'interactive' && (bool)($data['invitation_enabled'] ?? $onboarding->getAttribute('invitation_enabled') ?? false);
+            $onboarding->invitation_text = trim((string)($data['invitation_text'] ?? $onboarding->getAttribute('invitation_text') ?? ''));
             if ($onboarding->save()) {
                 if ($limit->rolesEnabled) {
                     $this->saveRoles((int)$onboarding->id, Yii::$app->request->post('role_ids', []), true);

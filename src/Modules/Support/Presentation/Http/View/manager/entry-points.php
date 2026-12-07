@@ -29,8 +29,16 @@ for ($rank = 1; $rank <= $newRankLimit; $rank++) {
 $responseTypeOptions = [
     SupportEntryPoint::RESPONSE_ANSWER => 'Готовый ответ',
     SupportEntryPoint::RESPONSE_QUESTION => 'Уточняющий вопрос',
+    SupportEntryPoint::RESPONSE_VISITOR_QUESTION => 'Готовый вопрос менеджеру',
     SupportEntryPoint::RESPONSE_INSTRUCTION => 'Открыть инструкцию',
 ];
+$actionHelp = Html::tag('div',
+    Html::tag('p', '<strong>Готовый ответ.</strong> «Часы работы» - «Ежедневно с 9:00 до 18:00». Менеджеру уведомление не отправляется. Затем клиент выбирает «Проблема решена» или «Проблема не решена».') .
+    Html::tag('p', '<strong>Уточняющий вопрос.</strong> «Рассчитать доставку» - «В какой город?». Менеджер получает уведомление, а клиент может сразу написать уточнение. Автоматический вопрос не считается ответом менеджера.') .
+    Html::tag('p', '<strong>Готовый вопрос менеджеру.</strong> «Когда опубликуют магазин?» - вопрос сразу отправляется от клиента и уведомляет менеджера, без автоматического ответа клиенту. Обращение ждёт ответа менеджера.') .
+    Html::tag('p', '<strong>Открыть инструкцию.</strong> «Как добавить товар?» - открывается выбранная статья, без создания диалога.'),
+    ['class' => 'uk-text-small sw-entry-point-action-help']
+);
 $instructionOptions = ['' => 'Выберите статью'];
 foreach ($instructions as $instruction) {
     $instructionOptions[(int)$instruction->id] = (string)$instruction->title;
@@ -73,6 +81,7 @@ foreach ($instructions as $instruction) {
                         <div class="uk-text-meta">Для переноса строки используйте Enter. Ссылку можно вставить обычным URL.</div>
                     </div>
 
+                    <?= $actionHelp ?>
                     <div class="sw-entry-point-card__controls">
                         <div>
                             <?= Html::label('Действие кнопки', null, ['class' => 'uk-form-label']) ?>
@@ -93,7 +102,7 @@ foreach ($instructions as $instruction) {
                             ]) ?>
                         </div>
                     </div>
-                    <?php if (in_array($entryPoint->responseType, [SupportEntryPoint::RESPONSE_ANSWER, SupportEntryPoint::RESPONSE_QUESTION], true)): ?>
+                    <?php if (in_array($entryPoint->responseType, [SupportEntryPoint::RESPONSE_ANSWER, SupportEntryPoint::RESPONSE_QUESTION, SupportEntryPoint::RESPONSE_VISITOR_QUESTION], true)): ?>
                         <?php $callInputId = 'support-entry-call-' . (int)$entryPoint->id; ?>
                         <div class="uk-margin-small sw-entry-point-usage">
                             <label class="uk-form-label" for="<?= Html::encode($callInputId) ?>">Вызов с кнопки на сайте</label>
@@ -105,7 +114,7 @@ foreach ($instructions as $instruction) {
                                     <?= Html::button('<span uk-icon="icon: copy" aria-hidden="true"></span>', ['type' => 'button', 'class' => 'uk-button uk-button-default uk-button-small', 'title' => 'Скопировать вызов', 'aria-label' => 'Скопировать вызов', 'data-support-entry-copy' => $callInputId]) ?>
                                 </div>
                             </div>
-                            <p class="uk-text-meta">Этот вызов откроет чат и отправит готовый вопрос. Если не хватает обязательных контактов, виджет сначала запросит только их. Уже переданные сайтом данные используются без повторного ввода.</p>
+                            <p class="uk-text-meta">Этот вызов откроет чат и отправит текст кнопки. Для типа «Готовый вопрос менеджеру» автоматического ответа нет: обращение ждёт ответа менеджера. Контакты можно сообщить после отправки; известные сайту данные используются без повторного ввода.</p>
                             <div class="uk-text-meta" role="status" data-support-entry-copy-status></div>
                         </div>
                     <?php endif; ?>
@@ -152,6 +161,7 @@ foreach ($instructions as $instruction) {
             'options' => ['class' => 'uk-form-stacked'],
         ]); ?>
         <?= Html::hiddenInput('SupportEntryPoint[id]', '') ?>
+        <?= $actionHelp ?>
         <div class="uk-grid-small" uk-grid>
             <div class="uk-width-1-3@s">
                 <?= Html::label('Название', 'support-entry-title', ['class' => 'uk-form-label']) ?>
@@ -214,6 +224,7 @@ foreach ($instructions as $instruction) {
 
 <?php
 $instructionType = SupportEntryPoint::RESPONSE_INSTRUCTION;
+$visitorQuestionType = SupportEntryPoint::RESPONSE_VISITOR_QUESTION;
 $this->registerJs(<<<JS
 function toggleEntryPointInstruction(form) {
     const type = form.querySelector('[name="SupportEntryPoint[responseType]"]');
@@ -223,7 +234,7 @@ function toggleEntryPointInstruction(form) {
     if (!type || !instruction) return;
     const opensInstruction = type.value === '{$instructionType}';
     instruction.hidden = !opensInstruction;
-    if (response) response.hidden = opensInstruction;
+    if (response) response.hidden = opensInstruction || type.value === '{$visitorQuestionType}';
     if (usage) usage.hidden = opensInstruction;
 }
 

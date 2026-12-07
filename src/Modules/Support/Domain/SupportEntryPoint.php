@@ -6,6 +6,7 @@ final class SupportEntryPoint
 {
     public const RESPONSE_ANSWER = 'answer';
     public const RESPONSE_QUESTION = 'question';
+    public const RESPONSE_VISITOR_QUESTION = 'visitor_question';
     public const RESPONSE_INSTRUCTION = 'instruction';
     public const RESPONSE_MANAGER_QUESTION = 'manager_question';
 
@@ -30,7 +31,7 @@ final class SupportEntryPoint
 
     public static function normalizeResponseType(string $responseType): string
     {
-        return in_array($responseType, [self::RESPONSE_ANSWER, self::RESPONSE_QUESTION, self::RESPONSE_INSTRUCTION, self::RESPONSE_MANAGER_QUESTION], true)
+        return in_array($responseType, [self::RESPONSE_ANSWER, self::RESPONSE_QUESTION, self::RESPONSE_VISITOR_QUESTION, self::RESPONSE_INSTRUCTION, self::RESPONSE_MANAGER_QUESTION], true)
             ? $responseType
             : self::RESPONSE_ANSWER;
     }

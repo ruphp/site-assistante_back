@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "requiresDatabaseBackup": true,
+  "files": [
+    {
+      "file": "web/static/lib.js",
+      "beforeSha256": "2ddb6706d0711d8b7d44bb687530fa1ff8d5fc16280218acd4423f5d7491f16b",
+      "afterSha256": "11510595bff44071a69cb6db67d17e3f45c94f7e00e27b3beb8fa2a800320d74"
+    },
+    {
+      "file": "migrations/m261207_000002_onboarding_invitation.php",
+      "beforeSha256": null,
+      "afterSha256": "a82e8f10d87cd23020b77267da60313606d27a89ffc490ea8d7f55705cb37abb"
+    },
+    {
+      "file": "src/Modules/Support/Domain/SupportEntryPoint.php",
+      "beforeSha256": "e139c9994c80d303d233a7ad2503e6bdf8bf7d57bdcde2be4f297dc8f34bceea",
+      "afterSha256": "8a72e5e82f4ec5c8c5f12514781a3e509fb60ba0d8171ae0440c8469263db8a7"
+    },
+    {
+      "file": "src/Modules/Support/Application/UseCase/StartSupportConversationUseCase.php",
+      "beforeSha256": "7646f811bb9c61449e7a49e90998896817373120c0b0bc131626785acab7b882",
+      "afterSha256": "caf8140dbb4a902d22c8b3f4cd1babe9a202cc315043cdfe7ab3e1f27597976c"
+    },
+    {
+      "file": "src/Modules/Support/Infrastructure/YiiSupportConversationRepository.php",
+      "beforeSha256": "f7351c2502a1213a5f494e8240299f8c10ec8de53100e94444f79f798668d39e",
+      "afterSha256": "af6c9b615a945f6eaec6481aed85eb80e8c9ca2f4ab0fdef0e3510603b7b1942"
+    },
+    {
+      "file": "src/Modules/Support/Presentation/Http/View/manager/entry-points.php",
+      "beforeSha256": "9390149e2d02a3f156e71f1d33a51a85c205e87f5006d85581ab15a73939a65a",
+      "afterSha256": "ba77889b84140a137c55fb543c4dcffa719e823436a7db045f94f4be0f523819"
+    },
+    {
+      "file": "src/Presentation/Http/View/manager/panel/instructions.php",
+      "beforeSha256": "f43830ad661c6ed264a62980a067940f04d4398a6ef1cc3aede5906fbc0af655",
+      "afterSha256": "1292c7f07f2d148b628f08c73a2fd14588863da1ec89a3a2c30599493ecd2c72"
+    },
+    {
+      "file": "src/Modules/Onboarding/Infrastructure/YiiActiveRecord/OnboardingRecord.php",
+      "beforeSha256": "bd13fec1f0ffee71776ca850177694c6863e661c76f7c35049f476510adaecd2",
+      "afterSha256": "e5094d2674f2fb3a5680315f9dc2b1e5d1393d8c1766b91d587acf10a7ab1e53"
+    },
+    {
+      "file": "src/Presentation/Http/Controller/api/OnboardingController.php",
+      "beforeSha256": "c70197b6781a35cc26c8de6727395e65ea8cdd40d9c5496c12e559b55c0bf033",
+      "afterSha256": "5a53a5ca3f657ec0f11acb97533beb0f8e056563bdd5c7993afc7e1496be30b9"
+    },
+    {
+      "file": "src/Presentation/Http/Controller/manager/OnboardingController.php",
+      "beforeSha256": "13990648e6dcfb03fc4876d060173e2eebded1909102993b43b6827442cc62c5",
+      "afterSha256": "2f325fc7b25b5fc5f1693f8b940f051fde2cd9fd428b88b2b0f2d01965c0165a"
+    },
+    {
+      "file": "src/Presentation/Http/View/manager/onboarding/form.php",
+      "beforeSha256": "ae5149d20839401246153ff447fc22f1a012d1de10aa077212a9865410dd3fc0",
+      "afterSha256": "ca95d87a074df43ff4b07cd1802522a62a6b68e7bdcc86be0dc651b2737f59db"
+    },
+    {
+      "file": "web/static/lib.css",
+      "beforeSha256": "b3d308a87aefbd751c6418207acb58c7f4fbd094af2391476b7d5dd9767c71a7",
+      "afterSha256": "b3d308a87aefbd751c6418207acb58c7f4fbd094af2391476b7d5dd9767c71a7"
+    }
+  ]
+}

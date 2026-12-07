@@ -51,6 +51,13 @@ $this->title = $onboarding->isNewRecord ? 'Создать сценарий' : '�
         <div class="uk-margin">
             <label><?= Html::checkbox('Onboarding[auto_start]', (bool)$onboarding->auto_start) ?> Запускать автоматически, если посетитель ещё не проходил этот онбординг</label>
         </div>
+        <div class="uk-margin" data-onboarding-invitation-settings>
+            <label><?= Html::checkbox('Onboarding[invitation_enabled]', (bool)$onboarding->getAttribute('invitation_enabled'), ['uncheck' => '0']) ?> Показать приглашение перед автозапуском</label>
+            <div class="uk-text-meta">Только для ознакомительных туров. При ручном запуске шаги открываются сразу. Если выключено, автозапуск тоже сразу открывает шаги.</div>
+            <?= Html::label('Текст приглашения', 'nav-invitation-text', ['class' => 'uk-form-label']) ?>
+            <?= Html::textarea('Onboarding[invitation_text]', $onboarding->getAttribute('invitation_text') ?? '', ['id' => 'nav-invitation-text', 'class' => 'uk-textarea', 'rows' => 3, 'maxlength' => 2000]) ?>
+            <div class="uk-text-meta">Можно оставить пустым: виджет предложит пройти тур, подставив его название. Кнопки: «Начать» и «Не сейчас». Для интерактивного тура приглашение не применяется.</div>
+        </div>
         <details class="uk-margin">
             <summary>Подготовка элементов сайтом</summary>
             <label><?= Html::checkbox('Onboarding[requires_before_step]', (bool)$onboarding->getAttribute('requires_before_step'), ['uncheck' => '0']) ?> Сайт подготавливает элементы перед шагом</label>
@@ -75,3 +82,17 @@ $this->title = $onboarding->isNewRecord ? 'Создать сценарий' : '�
         </section>
     <?php endif; ?>
 </div>
+<?php $this->registerJs(<<<'JS'
+(() => {
+    const mode = document.getElementById('nav-interaction-mode');
+    const settings = document.querySelector('[data-onboarding-invitation-settings]');
+    if (!mode || !settings) return;
+    const update = () => {
+        const enabled = mode.value === 'informational';
+        settings.hidden = !enabled;
+        settings.querySelectorAll('input,textarea').forEach(input => { input.disabled = !enabled; });
+    };
+    mode.addEventListener('change', update);
+    update();
+})();
+JS); ?>

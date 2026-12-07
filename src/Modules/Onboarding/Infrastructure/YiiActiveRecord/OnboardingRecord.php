@@ -16,7 +16,8 @@ final class OnboardingRecord extends ActiveRecord
         return [
             [['public_key', 'title'], 'required'],
             [['public_key', 'timeout', 'type', 'sort_order'], 'integer'],
-            [['is_blur', 'auto_start', 'is_active', 'requires_before_step'], 'boolean'],
+            [['is_blur', 'auto_start', 'is_active', 'requires_before_step', 'invitation_enabled'], 'boolean'],
+            [['invitation_text'], 'string', 'max' => 2000],
             [['title'], 'string', 'max' => 255],
             [['interaction_mode'], 'in', 'range' => ['informational', 'interactive']],
             [['interaction_mode'], 'validateInteractiveSteps'],

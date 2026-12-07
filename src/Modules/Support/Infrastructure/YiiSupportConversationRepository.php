@@ -222,7 +222,7 @@ final class YiiSupportConversationRepository implements SupportConversationRepos
             ])
             ->orderBy(['id' => SORT_DESC]);
         // A canned acknowledgement is not an answer from a human operator.
-        if (in_array($responseType, [SupportEntryPoint::RESPONSE_QUESTION, SupportEntryPoint::RESPONSE_MANAGER_QUESTION], true)) {
+        if (in_array($responseType, [SupportEntryPoint::RESPONSE_QUESTION, SupportEntryPoint::RESPONSE_VISITOR_QUESTION, SupportEntryPoint::RESPONSE_MANAGER_QUESTION], true)) {
             $lastMessageQuery->andWhere(['not', ['sender_type' => 'operator', 'sender_id' => '0']]);
         }
         $lastMessage = $lastMessageQuery->one();

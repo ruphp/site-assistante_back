@@ -59,7 +59,7 @@ final class StartSupportConversationUseCaseTest extends TestCase
     public function testDeniesConversationWhenFreeLimitIsExceeded(): void
     {
         $usage = new FakeSupportUsageRepository();
-        $usage->conversationCount = 100;
+        $usage->conversationCount = \app\Modules\Support\Domain\SupportPlanLimit::free()->maxConversationsPerMonth;
         $useCase = new StartSupportConversationUseCase(
             $this->accessGuard(),
             new FakeSupportConversationRepository(),
@@ -110,6 +110,20 @@ final class StartSupportConversationUseCaseTest extends TestCase
         self::assertSame('email:user@example.com', $context->resolvedVisitorId());
     }
 
+    public function testVisitorQuestionNotifiesWithoutAutomaticReplyAndOldTypesKeepTheirReplies(): void
+    {
+        foreach (['answer'=>[2,0], 'question'=>[2,1], 'visitor_question'=>[1,1]] as $type=>[$count,$notices]) {
+            $entryPoints=new FakeSupportEntryPointRepository();
+            $entryPoints->entryPoints[]=new SupportEntryPoint(7,10,'Customer question','Automatic text',responseType:$type);
+            $messages=new FakeSupportMessageRepository();$notifier=new FakeSupportManagerNotifier();
+            $useCase=new StartSupportConversationUseCase($this->accessGuard(),new FakeSupportConversationRepository(),$entryPoints,$messages,new FakeSupportUsageRepository(),new FakeSupportSettingsRepository(),$notifier,new FakeSupportRealtimePublisher());
+            $useCase->start(new StartSupportConversationRequest(10,new SupportVisitorContext(visitorId:'visitor-1'),'Customer question',7));
+            self::assertCount($count,$messages->messages,$type);
+            self::assertSame($notices,$notifier->count,$type);
+            self::assertSame(SupportMessage::SENDER_VISITOR,$messages->messages[0]->senderType);
+        }
+    }
+
     private function accessGuard(): SupportAccessGuard
     {
         return $this->createStub(SupportAccessGuard::class);
@@ -119,6 +133,14 @@ final class StartSupportConversationUseCaseTest extends TestCase
 final class FakeSupportConversationRepository implements SupportConversationRepositoryInterface
 {
     public array $conversations = [];
+    public function findOpenByEmail(int $publicKey, string $visitorEmail): ?SupportConversation {return null;}
+    public function markVisitorActivity(int $publicKey, int $conversationId): bool {return true;}
+    public function markOperatorReply(int $publicKey, int $conversationId): bool {return true;}
+    public function markOperatorSeen(int $publicKey, int $conversationId): bool {return true;}
+    public function closeExpiredAfterOperatorSeen(int $timeoutSeconds): int {return 0;}
+    public function closeExpiredAfterOperatorReply(int $timeoutSeconds): int {return 0;}
+    public function closeForClient(int $publicKey, int $conversationId): bool {return true;}
+    public function deleteForClient(int $publicKey, int $conversationId): bool {return true;}
 
     public function create(int $publicKey, SupportVisitorContext $context, ?SupportEntryPoint $entryPoint = null): SupportConversation
     {
@@ -250,6 +272,9 @@ final class FakeSupportMessageRepository implements SupportMessageRepositoryInte
 
 final class FakeSupportUsageRepository implements SupportUsageRepositoryInterface
 {
+    public function dailyOperatorReplyCount(int $publicKey, \DateTimeImmutable $day): int {return 0;}
+    public function incrementOperatorReplies(int $publicKey, \DateTimeImmutable $day): void {}
+    public function resetOperatorReplies(int $publicKey, \DateTimeImmutable $day): void {}
     public int $conversationCount = 0;
     public int $messageCount = 0;
 

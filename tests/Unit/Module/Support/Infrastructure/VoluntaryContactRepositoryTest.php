@@ -48,7 +48,7 @@ final class VoluntaryContactRepositoryTest extends TestCase
     public function testAutomaticAcknowledgementDoesNotAnswerAQuestion(): void
     {
         $db=Yii::$app->db;
-        $db->createCommand()->insert('support_entry_points',['id'=>7,'public_key'=>77,'title'=>'Question','response_type'=>'question'])->execute();
+        $db->createCommand()->insert('support_entry_points',['id'=>7,'public_key'=>77,'title'=>'Question','response_type'=>'visitor_question'])->execute();
         $db->createCommand()->update('support_conversations',['entry_point_id'=>7],['id'=>1])->execute();
         foreach ([[1,'visitor','visitor-a'],[2,'operator','0']] as [$id,$type,$sender]) {
             $db->createCommand()->insert('support_messages',['id'=>$id,'conversation_id'=>1,'public_key'=>77,'sender_type'=>$type,'sender_id'=>$sender,'created_at'=>'2026-12-07 08:56:12'])->execute();
@@ -60,6 +60,8 @@ final class VoluntaryContactRepositoryTest extends TestCase
         $db->createCommand()->insert('support_messages',['id'=>3,'conversation_id'=>1,'public_key'=>77,'sender_type'=>'operator','sender_id'=>'5','created_at'=>'2026-12-07 09:00:00'])->execute();
         self::assertFalse($repo->getForClient(77,1)->waitsForOperator());
         $db->createCommand()->update('support_messages',['sender_id'=>'0'],['id'=>3])->execute();
+        $db->createCommand()->update('support_entry_points',['response_type'=>'question'],['id'=>7])->execute();
+        self::assertTrue($repo->getForClient(77,1)->waitsForOperator());
         foreach (['answer','instruction'] as $type) {
             $db->createCommand()->update('support_entry_points',['response_type'=>$type],['id'=>7])->execute();
             self::assertFalse($repo->getForClient(77,1)->waitsForOperator());
