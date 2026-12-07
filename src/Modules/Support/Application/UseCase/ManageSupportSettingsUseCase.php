@@ -112,7 +112,7 @@ final class ManageSupportSettingsUseCase
         $schedule = $this->schedule($scheduleData);
         $contactFields = $current->visitorContactFields;
         if (is_array($data['requestContact'] ?? null)) {
-            foreach (['name', 'email', 'phone'] as $field) {
+            foreach (['email'] as $field) {
                 $contactFields[$field] = ($data['requestContact'][$field] ?? null) === '1';
             }
         }
@@ -122,9 +122,9 @@ final class ManageSupportSettingsUseCase
             'workingHours' => $this->workingHoursLabel($schedule['work'], $schedule['holidays']),
             'workSchedule' => $schedule['work'],
             'holidaySchedule' => $schedule['holidays'],
-            'askName' => (bool)($data['askName'] ?? true),
-            'askEmail' => (bool)($data['askEmail'] ?? $current->askEmail),
-            'askPhone' => (bool)($data['askPhone'] ?? true),
+            'askName' => false,
+            'askEmail' => false,
+            'askPhone' => false,
             'visitorContactFields' => $contactFields,
         ];
     }

@@ -20,6 +20,9 @@ use app\Modules\Support\Application\UseCase\StartSupportConversationUseCaseInter
 use app\Presentation\Http\Controller\ApiController;
 use Yii;
 use yii\web\Response;
+use app\Modules\Support\Application\UseCase\SupportAccessGuard;
+use app\Modules\Support\Infrastructure\YiiSupportConversationRepository;
+use app\Modules\Support\Application\Dto\SupportConversationResponse;
 
 class SupportController extends ApiController
 {
@@ -31,6 +34,8 @@ class SupportController extends ApiController
         private readonly SendSupportMessageUseCaseInterface $sendMessage,
         private readonly ListSupportMessagesUseCaseInterface $listMessages,
         private readonly CloseSupportConversationUseCaseInterface $closeConversation,
+        private readonly SupportAccessGuard $contactAccessGuard,
+        private readonly YiiSupportConversationRepository $contactRepository,
         $config = [],
     ) {
         parent::__construct($id, $module, $config);
@@ -48,6 +53,35 @@ class SupportController extends ApiController
             return $this->HTTPStatus(404, $e->getMessage());
         } catch (SupportAccessDeniedException $e) {
             return $this->HTTPStatus(403, $e->getMessage());
+        }
+    }
+
+    public function actionContact($publicKey): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        if (!Yii::$app->request->isPost) throw new \yii\web\MethodNotAllowedHttpException();
+        try {
+            $raw = Yii::$app->request->getRawBody();
+            if (strlen($raw) > 4096) throw new \InvalidArgumentException('Contact request too large');
+            $payload = json_decode($raw, true);
+            if (!is_array($payload) || count($payload) !== 3 || array_diff(array_keys($payload), ['conversation_id','field','value'])) throw new \InvalidArgumentException('Invalid contact request');
+            $context = $this->visitorContext();
+            $this->contactAccessGuard->assertAvailable((int)$publicKey, $context);
+            $id = $payload['conversation_id'];
+            $field = $payload['field'];
+            $value = $payload['value'];
+            if (!is_int($id) || $id < 1 || !is_string($field) || !is_string($value)) throw new \InvalidArgumentException('Invalid contact request');
+            $conversation = $this->contactRepository->updateVisitorContact((int)$publicKey, $id, $context->resolvedVisitorId(), $field, $value);
+            if ($conversation === null) throw new SupportConversationNotFoundException('Conversation not found');
+            return (new SupportConversationResponse($conversation))->toArray();
+        } catch (\InvalidArgumentException $e) {
+            return $this->HTTPStatus(400, $e->getMessage());
+        } catch (SupportConversationNotFoundException $e) {
+            return $this->HTTPStatus(404, $e->getMessage());
+        } catch (SupportAccessDeniedException $e) {
+            return $this->HTTPStatus(403, $e->getMessage());
+        } catch (AssistantContextNotFoundException $e) {
+            return $this->HTTPStatus(404, $e->getMessage());
         }
     }
 

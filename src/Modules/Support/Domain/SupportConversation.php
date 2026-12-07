@@ -36,6 +36,25 @@ final class SupportConversation
         return $this->status === self::STATUS_OPEN;
     }
 
+    public static function normalizeContact(string $field, string $value): string
+    {
+        $value = trim($value);
+        if (!in_array($field, ['name', 'phone', 'email'], true) || $value === '' || mb_strlen($value) > 255 || preg_match('/[\x00-\x1f\x7f]/', $value)) {
+            throw new \InvalidArgumentException('Invalid contact');
+        }
+        if ($field === 'email' && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
+            throw new \InvalidArgumentException('Invalid email');
+        }
+        if ($field === 'phone') {
+            $normalized = SupportPhoneNumber::normalize($value);
+            if (!preg_match('/^[+0-9 ().-]+$/D', $value) || $normalized === null) {
+                throw new \InvalidArgumentException('Invalid phone');
+            }
+            return $normalized;
+        }
+        return $value;
+    }
+
     public function waitsForOperator(): bool
     {
         return $this->isOpen() && $this->lastSenderType === SupportMessage::SENDER_VISITOR;

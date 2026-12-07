@@ -42,14 +42,14 @@ final class SupportWidgetStateResponse
             'auto_open_on_exit' => $this->settings->autoOpenOnExit,
             'auto_open_snooze_minutes' => $this->settings->autoOpenSnoozeMinutes,
             'visitor_form' => [
-                'show_name' => $this->settings->requestsVisitorContact('name'),
-                'show_email' => $this->settings->requestsVisitorContact('email'),
-                'show_phone' => $this->settings->requestsVisitorContact('phone'),
-                'ask_name' => $this->settings->requestsVisitorContact('name') && $this->settings->askName,
-                'ask_email' => $this->settings->requestsVisitorContact('email') && $this->settings->askEmail,
-                'ask_phone' => $this->settings->requestsVisitorContact('phone') && $this->settings->askPhone
-                    && $this->limit->canOperatorReply($this->usedOperatorRepliesToday),
+                'show_name' => false,
+                'show_email' => false,
+                'show_phone' => false,
+                'ask_name' => false,
+                'ask_email' => false,
+                'ask_phone' => false,
             ],
+            'contact_prompt' => ['email_enabled' => (bool)($this->settings->visitorContactFields['email'] ?? false)],
             'auto_reply' => $this->settings->autoReply,
             'polling_interval_seconds' => $this->settings->pollingIntervalSeconds,
             'limits' => [

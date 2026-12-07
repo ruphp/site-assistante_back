@@ -56,6 +56,18 @@ final class YiiSupportConversationRepository implements SupportConversationRepos
         return $record ? $this->map($record) : null;
     }
 
+    public function updateVisitorContact(int $publicKey, int $conversationId, string $visitorId, string $field, string $value): ?SupportConversation
+    {
+        $value = SupportConversation::normalizeContact($field, $value);
+        $changed = SupportConversationRecord::updateAll(['visitor_' . $field => $value], [
+            'id' => $conversationId,
+            'public_key' => $publicKey,
+            'visitor_id' => $visitorId,
+            'status' => SupportConversation::STATUS_OPEN,
+        ]);
+        return $changed > 0 ? $this->getOpenForVisitor($publicKey, $conversationId, $visitorId) : null;
+    }
+
     public function markVisitorActivity(int $publicKey, int $conversationId): bool
     {
         return SupportConversationRecord::updateAll([

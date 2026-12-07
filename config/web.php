@@ -500,6 +500,10 @@ $url_rules = [
         'route' => 'api/support/start-conversation',
     ],
     [
+        'pattern' => '/api/support/conversation/contact',
+        'route' => 'api/support/contact',
+    ],
+    [
         'pattern' => '/api/support/message/send',
         'route' => 'api/support/send-message',
     ],

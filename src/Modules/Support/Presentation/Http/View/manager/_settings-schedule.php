@@ -144,35 +144,16 @@ if ($settings->timezone !== '' && !isset($timezones[$settings->timezone])) {
     </details>
 
     <div class="uk-margin">
-        <h3 class="uk-h4">Контакты вне рабочего времени</h3>
+        <h3 class="uk-h4">Добровольные контакты после обращения</h3>
         <div class="uk-text-meta uk-margin-small-bottom">
-            Выберите, какие контакты запросить перед первым сообщением вне рабочего времени. Уже известные данные повторно не спрашиваем.
+            Сообщение отправляется сразу. Затем посетитель может указать имя и телефон или пропустить запрос. Уже известные данные повторно не спрашиваем.
         </div>
-        <?php foreach ([
-            'name' => ['имя', 'askName'],
-            'email' => ['email', 'askEmail'],
-            'phone' => ['телефон', 'askPhone'],
-        ] as $field => [$label, $requiredKey]): ?>
-            <fieldset class="uk-margin-small uk-padding-remove uk-border-remove" style="border: 0; min-width: 0">
-                <legend class="uk-hidden-visually"><?= Html::encode($label) ?></legend>
-                <label class="uk-display-block">
-                    <?= Html::checkbox("SupportSettings[requestContact][$field]", $settings->requestsVisitorContact($field), [
-                        'value' => '1', 'uncheck' => '0', 'class' => 'uk-checkbox',
-                    ]) ?>
-                    Запрашивать <?= Html::encode($label) ?>
-                </label>
-                <div class="uk-margin-small-left">
-                    <?php foreach (['0' => 'Необязательно', '1' => 'Обязательно'] as $value => $caption): ?>
-                        <label class="uk-margin-small-right">
-                            <?= Html::radio("SupportSettings[$requiredKey]", (bool)$value === $settings->$requiredKey, [
-                                'value' => (string)$value, 'class' => 'uk-radio',
-                            ]) ?>
-                            <?= Html::encode($caption) ?>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-            </fieldset>
-        <?php endforeach; ?>
+        <label>
+            <?= Html::checkbox('SupportSettings[requestContact][email]', (bool)($settings->visitorContactFields['email'] ?? false), [
+                'value' => '1', 'uncheck' => '0', 'class' => 'uk-checkbox',
+            ]) ?>
+            Запрашивать email при сборе контактов
+        </label>
     </div>
 
 <?php
