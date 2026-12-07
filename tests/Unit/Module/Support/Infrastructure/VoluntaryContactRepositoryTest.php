@@ -103,4 +103,17 @@ final class VoluntaryContactRepositoryTest extends TestCase
         $this->expectException(\yii\web\MethodNotAllowedHttpException::class);
         $controller->actionContact(77);
     }
+
+    public function testSettingsExposeOnlyOptionalEmailSwitch(): void
+    {
+        $view = $this->getMockBuilder(\yii\web\View::class)->onlyMethods(['registerJs'])->getMock();
+        $html = $view->renderFile(dirname(__DIR__,5).'/src/Modules/Support/Presentation/Http/View/manager/_settings-schedule.php', [
+            'settings'=>new \app\Modules\Support\Domain\SupportSettings(77),
+        ]);
+        self::assertStringContainsString('Запрашивать email при сборе контактов',$html);
+        self::assertStringNotContainsString('SupportSettings[askName]',$html);
+        self::assertStringNotContainsString('SupportSettings[askPhone]',$html);
+        self::assertStringNotContainsString('Обязательно',$html);
+        self::assertStringContainsString('SupportSettings[requestContact][email]',$html);
+    }
 }

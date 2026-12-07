@@ -47,7 +47,7 @@ final class SupportConversation
         }
         if ($field === 'phone') {
             $normalized = SupportPhoneNumber::normalize($value);
-            if (!preg_match('/^[+0-9 ().-]+$/D', $value) || $normalized === null) {
+            if (!preg_match('/^\+?[0-9 ().-]+$/D', $value) || $normalized === null) {
                 throw new \InvalidArgumentException('Invalid phone');
             }
             return $normalized;
