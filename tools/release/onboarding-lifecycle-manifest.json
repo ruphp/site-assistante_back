@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "requiresDatabaseBackup": true,
+  "frontendSource": "18d3ba4bfdb0e8ce2bf994ec36dae5510f878e41",
+  "backendSource": "12a71675831eb5ec5117d5f420d9e1ddb55c7298",
+  "files": [
+    {
+      "file": "web/static/lib.js",
+      "beforeSha256": "2c40cedb6b562a75b3186ae1f48c0236b925c8c73f5f577085e0700d2c41963e",
+      "afterSha256": "5da24769a76a7ae4023561e18015cfe91549ad8d9ffdf6b174c257976fd0056f"
+    },
+    {
+      "file": "migrations/m261207_000001_onboarding_before_step.php",
+      "beforeSha256": null,
+      "afterSha256": "5ba3d43105cf2bf8b3bbe0ce6ad823496ab376d77fda651eae543ff832ecb646"
+    },
+    {
+      "file": "src/Modules/Onboarding/Infrastructure/YiiActiveRecord/OnboardingRecord.php",
+      "beforeSha256": "78df3b25e783fee3a0268a1cea4c36e63a7f6b22cd05741b971a75adceb71b68",
+      "afterSha256": "bd13fec1f0ffee71776ca850177694c6863e661c76f7c35049f476510adaecd2"
+    },
+    {
+      "file": "src/Presentation/Http/Controller/api/OnboardingController.php",
+      "beforeSha256": "6975060a383604e85259f32ffc5113a61aefd212834a1432c14c75fbb091c6a1",
+      "afterSha256": "c70197b6781a35cc26c8de6727395e65ea8cdd40d9c5496c12e559b55c0bf033"
+    },
+    {
+      "file": "src/Presentation/Http/Controller/manager/OnboardingController.php",
+      "beforeSha256": "a8ad153fc678d46a5e423fed8057c2d5e964ec8d1cca8e630e4a5ed6891bb827",
+      "afterSha256": "13990648e6dcfb03fc4876d060173e2eebded1909102993b43b6827442cc62c5"
+    },
+    {
+      "file": "src/Presentation/Http/View/manager/onboarding/form.php",
+      "beforeSha256": "df769545a18567942276ff0f675f551f45bfc0f2b830cb09a7568bc8210040b3",
+      "afterSha256": "ae5149d20839401246153ff447fc22f1a012d1de10aa077212a9865410dd3fc0"
+    },
+    {
+      "file": "web/static/lib.css",
+      "beforeSha256": "d089ec9e11ce421299c824f877e0f5007f91c32c6f762be7bf3d32ba7f93901a",
+      "afterSha256": "b3d308a87aefbd751c6418207acb58c7f4fbd094af2391476b7d5dd9767c71a7"
+    }
+  ],
+  "dependencies": [
+    {
+      "file": ".env",
+      "sha256": "2a151dd3b42f62c16b4d3ba21e043934e44c3ebbb26691a18a2a47eafe3780a1"
+    },
+    {
+      "file": "config/web.php",
+      "sha256": "e0b58867f8a21455783808112d9c8203e468ac780c19c6669227b66af2627a8c"
+    },
+    {
+      "file": "runtime/private/shopsbox-owner-help.json",
+      "sha256": "5969ff495d92029901c03a2bf9c5eb15d48f1b210a4211a1195bc3a60515d03c"
+    },
+    {
+      "file": "src/Presentation/Http/Controller/api/SupportController.php",
+      "sha256": "a6418fb9bb0581900cbf884f92b13ff1785c03fd7c76f3d43efc6a34104f8afa"
+    },
+    {
+      "file": "src/Modules/Support/Application/Dto/SupportWidgetStateResponse.php",
+      "sha256": "24ab4ea37ae27a8df52b8ffe9675ec80f60bdf2b595c291758ad9b2bd275990b"
+    },
+    {
+      "file": "web/custom/custom_14.css",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}
