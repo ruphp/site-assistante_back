@@ -53,10 +53,22 @@ UTF-8 declaration, so Chromium re-encoded the response body. The fixture now
 declares UTF-8; it was not a production SDK mismatch. The initial8c candidate was
 superseded by the finald511 build before publication.
 
-ShopsBox cutover to `_user` and real database ID still needs its separate guarded
-host release and actual bootstrap/cached-client tests. The previous supportUser
-host embed remains compatible meanwhile. Do not claim that `_user.id` on the host
-is already populated based solely on this provider publication.
+ShopsBox cutover was subsequently completed and published in Git and production
+as b7a954f. Its new bootstrap does not create `supportUser`: after compatible script
+load it applies the persisted database UUID and contacts through the ordinary
+`_user`, then refreshes catalogs once using the existing API. Old cached clients
+do not receive the profile or automatically send the ready question.
+Host596tests and the Chrome/Firefox submission-ACK-close-invitation flow passed
+without duplicate sends. Account/store isolation is retained. Actual HTTPS host
+bootstrap matches the reviewed local source, SHA256
+87a4547dc77304e138304164302e419a7c963938f1c8cd2e4b20122427596d0a.
+
+The separate storefront card reset was also published in the host UI package:
+reset only the successfully added card to quantity0/variant placeholder; on
+failure retain the selection, and retrying a lost response does not double-add.
+Actual HTTPS storefront-purchase.js matches local SHA256
+7bf6960f3d58fcd8bd3a9f2c0519caa8c0544739170db04290da91dea8e87f1f.
+No SiteWidget runtime change implements that commerce behavior.
 
 ## First UUID Resolution Fix
 
