@@ -53,6 +53,7 @@ foreach ($instructions as $instruction) {
                         'options' => ['class' => 'uk-form-stacked sw-entry-point-card__form'],
                     ]); ?>
                     <?= Html::hiddenInput('SupportEntryPoint[id]', (string)$entryPoint->id) ?>
+                    <div class="uk-text-meta">ID обращения: <?= Html::encode((string)$entryPoint->id) ?></div>
 
                     <div class="uk-margin-small">
                         <?= Html::label('Название', null, ['class' => 'uk-form-label']) ?>
@@ -92,6 +93,22 @@ foreach ($instructions as $instruction) {
                             ]) ?>
                         </div>
                     </div>
+                    <?php if (in_array($entryPoint->responseType, [SupportEntryPoint::RESPONSE_ANSWER, SupportEntryPoint::RESPONSE_QUESTION], true)): ?>
+                        <?php $callInputId = 'support-entry-call-' . (int)$entryPoint->id; ?>
+                        <div class="uk-margin-small sw-entry-point-usage">
+                            <label class="uk-form-label" for="<?= Html::encode($callInputId) ?>">Вызов с кнопки на сайте</label>
+                            <div class="uk-flex uk-flex-middle uk-grid-small" uk-grid>
+                                <div class="uk-width-expand">
+                                    <?= Html::input('text', null, 'window.SiteWidget.api.openSupportEntryPoint(' . (int)$entryPoint->id . ');', ['id' => $callInputId, 'class' => 'uk-input uk-form-small', 'readonly' => true]) ?>
+                                </div>
+                                <div>
+                                    <?= Html::button('<span uk-icon="icon: copy" aria-hidden="true"></span>', ['type' => 'button', 'class' => 'uk-button uk-button-default uk-button-small', 'title' => 'Скопировать вызов', 'aria-label' => 'Скопировать вызов', 'data-support-entry-copy' => $callInputId]) ?>
+                                </div>
+                            </div>
+                            <p class="uk-text-meta">После сохранения настроек этот вызов откроет обычный чат и подставит вопрос. Посетитель отправит сообщение сам.</p>
+                            <div class="uk-text-meta" role="status" data-support-entry-copy-status></div>
+                        </div>
+                    <?php endif; ?>
 
                     <div class="uk-margin-small sw-entry-point-instruction">
                         <?= Html::label('Статья инструкции', null, ['class' => 'uk-form-label']) ?>
@@ -202,11 +219,29 @@ function toggleEntryPointInstruction(form) {
     const type = form.querySelector('[name="SupportEntryPoint[responseType]"]');
     const instruction = form.querySelector('.sw-entry-point-instruction');
     const response = form.querySelector('.sw-entry-point-response');
+    const usage = form.querySelector('.sw-entry-point-usage');
     if (!type || !instruction) return;
     const opensInstruction = type.value === '{$instructionType}';
     instruction.hidden = !opensInstruction;
     if (response) response.hidden = opensInstruction;
+    if (usage) usage.hidden = opensInstruction;
 }
+
+document.addEventListener('click', async function (event) {
+    const button = event.target instanceof Element && event.target.closest('[data-support-entry-copy]');
+    if (!button) return;
+    const input = document.getElementById(button.dataset.supportEntryCopy);
+    const status = button.closest('.sw-entry-point-usage').querySelector('[data-support-entry-copy-status]');
+    if (!(input instanceof HTMLInputElement)) return;
+    try {
+        await navigator.clipboard.writeText(input.value);
+        status.textContent = 'Вызов скопирован';
+    } catch (_) {
+        input.focus();
+        input.select();
+        status.textContent = 'Не удалось скопировать автоматически. Код выделен для копирования.';
+    }
+});
 
 document.querySelectorAll('form').forEach(toggleEntryPointInstruction);
 document.addEventListener('change', function (event) {
