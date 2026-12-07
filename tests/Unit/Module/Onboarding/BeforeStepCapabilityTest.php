@@ -72,4 +72,16 @@ final class BeforeStepCapabilityTest extends TestCase
     {
         self::assertSame([], $this->controller(['id'=>901,'onboarding_lifecycle'=>'before-step-v1','pathname'=>'/owner/products'])->actionTooltip(77));
     }
+
+    public function testMigrationAddsOnlyDefaultFalseFlag(): void
+    {
+        $db=Yii::$app->db;
+        $db->createCommand('ALTER TABLE sw_onboardings DROP COLUMN requires_before_step')->execute();
+        $before=$db->createCommand('SELECT * FROM sw_onboardings ORDER BY id')->queryAll();
+        require_once dirname(__DIR__,4).'/migrations/m261207_000001_onboarding_before_step.php';
+        $migration=new \m261207_000001_onboarding_before_step(['db'=>$db]);
+        ob_start();try{$migration->safeUp();}finally{ob_end_clean();}
+        $after=$db->createCommand('SELECT * FROM sw_onboardings ORDER BY id')->queryAll();
+        foreach($after as $index=>$row){self::assertFalse((bool)$row['requires_before_step']);unset($row['requires_before_step']);self::assertSame($before[$index],$row);}
+    }
 }
