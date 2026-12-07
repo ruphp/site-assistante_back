@@ -18,12 +18,12 @@ final class UuidUserCompatibilityTest extends TestCase
             $db=Yii::$app->db;
             $db->createCommand()->createTable('params',['public_key'=>'integer primary key','is_uuid'=>'integer'])->execute();
             $db->createCommand()->createTable('user_uuid',['id'=>'pk','public_key'=>'integer','uuid'=>'string'])->execute();
+            $db->createCommand()->createIndex('user_uuid_pk','user_uuid',['uuid','public_key'],true)->execute();
             foreach([14,77] as $key)$db->createCommand()->insert('params',['public_key'=>$key,'is_uuid'=>1])->execute();
             $reflection=new \ReflectionClass(Assistant::class);
             $assistant=$reflection->newInstanceWithoutConstructor();
             $resolve=$reflection->getMethod('check_uuid');$resolve->setAccessible(true);
             $a='11111111-1111-4111-8111-111111111111';$b='22222222-2222-4222-8222-222222222222';
-            $db->createCommand()->insert('user_uuid',['id'=>101,'public_key'=>14,'uuid'=>$a])->execute();
             $first=$resolve->invoke($assistant,14,$a);
             self::assertGreaterThan(0,$first);
             self::assertSame($first,$resolve->invoke($assistant,14,$a));

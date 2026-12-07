@@ -193,19 +193,13 @@ class Assistant extends Model
             }
             $already = UserUuid::getUser($pk, $id_student);
             if (!isset($already)) {
-                $user_uuid = new UserUuid();
-                $user_uuid->uuid = $id_student;
-                $user_uuid->public_key = $pk;
-                if ($user_uuid->save()) {
-                    return $user_uuid->id;
-                }
-                else {
-                    //var_dump($user_uuid->errors);
-                    return 0;
-                }
-
+                Yii::$app->db->createCommand()->upsert(UserUuid::tableName(), [
+                    'uuid' => $id_student,
+                    'public_key' => $pk,
+                ], false)->execute();
+                $already = UserUuid::getUser($pk, $id_student);
             }
-            return $already->id;
+            return $already === null ? 0 : (int)$already->id;
         }elseif(is_numeric($id_student)){
             return (int)$id_student;
         }

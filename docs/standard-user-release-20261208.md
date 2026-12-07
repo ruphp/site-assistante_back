@@ -24,7 +24,7 @@ No provider backend runtime, CSS, routes, CSP or secrets changed.
 ## Existing UUID Setting
 
 Project14 uses the ordinary existing `is_uuid` checkbox, now0 ->1 by exact
-single-field CAS. The existing UUID mapping implementation is unchanged. The
+single-field CAS. The existing UUID mapping protocol and unique index are unchanged. The
 preflight found zero registered user progress rows, zero numeric user rows and
 zero UUID mappings;50anonymous progress rows were preserved without conversion,
 deletion or reset. Only two project14 query-cache keys were invalidated; there was
@@ -57,3 +57,30 @@ ShopsBox cutover to `_user` and real database ID still needs its separate guarde
 host release and actual bootstrap/cached-client tests. The previous supportUser
 host embed remains compatible meanwhile. Do not claim that `_user.id` on the host
 is already populated based solely on this provider publication.
+
+## First UUID Resolution Fix
+
+A direct first-new-user test exposed cached negative UUID lookups. The old inner
+query cache could preserve a missing row; racing first requests could also lose
+the create step. The two existing source files now use an uncached UUID lookup
+and the framework's atomic upsert with updates disabled, then read the existing
+ID. This uses the existing UNIQUE(uuid,public_key), confirmed read-only on prod.
+It does not change registered IDs, tables, the numeric-ID mode or project scope.
+
+The first test originally covered an already registered row; the final regression
+starts with no mapping and immediately repeats resolution, and passes1/9. An
+isolated PostgreSQL database also processed300competing transactions from6clients
+with zero failures and exactly one mapping, then was dropped. No test mapping was
+inserted into production. Production still reported0project14mappings and the
+same50anonymous progress rows before the fix was applied.
+
+Published source hashes:
+- UserUuid.php:647e098b9665725e59ec4085cde9237830c3ccfbccc5f20b27409e72edb0bec2
+- Assistant.php:f1d21135da197a09b61fde9b1e66d5b259594d28322af06f50c6dbd0b50f7e9a
+
+Both PHP syntax checks passed. Backup downloaded/verified before apply:
+`/srv/backups/sitewidget/uuid-first-resolution-20261208/before.tar.gz`, SHA256
+5b7d870b4032efee4fc34e2558aff89e6ddce5680700650160807e073b56c860.
+The first SCP attempt disconnected; its successful retry was verified before
+source application. SDKd511/CSS/config/env were protected and unchanged by this
+two-file backend fix. No migration, history reset or business-message test ran.

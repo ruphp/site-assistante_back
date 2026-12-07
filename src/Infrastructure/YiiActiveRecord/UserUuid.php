@@ -25,7 +25,7 @@ class UserUuid extends \yii\db\ActiveRecord
         return static::find()->select('*')->where([
             'uuid'         => $uuid,
             'public_key' => $public_key,
-        ])->cache(3600)->one();
+        ])->noCache()->one();
     }
 
     /**
