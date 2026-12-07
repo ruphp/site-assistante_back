@@ -16,11 +16,12 @@ final class VoluntaryContactRepositoryTest extends TestCase
         $db = Yii::$app->db;
         $db->createCommand()->createTable('support_conversations', [
             'id'=>'pk','public_key'=>'integer','visitor_id'=>'string','visitor_name'=>'string','visitor_email'=>'string','visitor_phone'=>'string','status'=>'string',
-            'page_url'=>'string','created_at'=>'string','operator_replied_at'=>'string','operator_seen_at'=>'string','last_visitor_activity_at'=>'string','entry_point_id'=>'integer','priority'=>'integer',
+            'page_url'=>'string','created_at'=>'string','updated_at'=>'string','operator_replied_at'=>'string','operator_seen_at'=>'string','last_visitor_activity_at'=>'string','entry_point_id'=>'integer','priority'=>'integer',
         ])->execute();
         $db->createCommand()->createTable('support_messages', ['id'=>'pk','conversation_id'=>'integer','public_key'=>'integer','sender_type'=>'string','sender_id'=>'string','created_at'=>'string'])->execute();
         $db->createCommand()->createTable('support_entry_points', ['id'=>'pk','public_key'=>'integer','title'=>'string','response_type'=>'string'])->execute();
         $db->createCommand()->createTable('support_projects', ['id'=>'pk','public_key'=>'integer','owner_public_key'=>'integer','enabled'=>'integer','is_default'=>'integer','name'=>'string','domain'=>'string'])->execute();
+        $db->open();$db->pdo->sqliteCreateFunction('NOW',static fn()=>'2026-12-07 12:00:00');
         foreach ([[1,77,'visitor-a','open'],[2,78,'visitor-a','open'],[3,77,'visitor-a','closed']] as [$id,$key,$visitor,$status]) {
             $db->createCommand()->insert('support_conversations',['id'=>$id,'public_key'=>$key,'visitor_id'=>$visitor,'status'=>$status,'priority'=>0])->execute();
         }
@@ -126,6 +127,27 @@ final class VoluntaryContactRepositoryTest extends TestCase
         $_SERVER['REQUEST_METHOD']='GET';
         $this->expectException(\yii\web\MethodNotAllowedHttpException::class);
         $controller->actionContact(77);
+    }
+
+    public function testActivityIsScopedAndDoesNotInventOperatorAnswers(): void
+    {
+        $db=Yii::$app->db;
+        $response=$this->controller(['conversation_id'=>1,'event'=>'visitor_activity'])->actionActivity(77);
+        self::assertTrue($response['success']);
+        self::assertSame('2026-12-07 12:00:00',$db->createCommand('SELECT last_visitor_activity_at FROM support_conversations WHERE id=1')->queryScalar());
+        self::assertSame(['success'=>false],$this->controller(['conversation_id'=>1,'event'=>'operator_seen'])->actionActivity(77));
+        self::assertNull($db->createCommand('SELECT operator_seen_at FROM support_conversations WHERE id=1')->queryScalar());
+        foreach ([[1,'foreign'],[2,'visitor-a'],[3,'visitor-a']] as [$id,$visitor]) {
+            $this->controller(['conversation_id'=>$id,'event'=>'visitor_activity'],$visitor)->actionActivity(77);
+            self::assertSame(404,Yii::$app->response->statusCode);
+        }
+        $this->controller(['conversation_id'=>1,'event'=>'visitor_activity'],'visitor-a',true)->actionActivity(77);self::assertSame(403,Yii::$app->response->statusCode);
+        $this->controller(['conversation_id'=>1,'event'=>'unknown'])->actionActivity(77);self::assertSame(400,Yii::$app->response->statusCode);
+        $db->createCommand()->insert('support_messages',['id'=>1,'conversation_id'=>1,'public_key'=>77,'sender_type'=>'operator','sender_id'=>'5','created_at'=>'2026-12-07 11:00:00'])->execute();
+        self::assertSame(['success'=>true],$this->controller(['conversation_id'=>1,'event'=>'operator_seen'])->actionActivity(77));
+        self::assertSame('2026-12-07 12:00:00',$db->createCommand('SELECT operator_seen_at FROM support_conversations WHERE id=1')->queryScalar());
+        self::assertSame(1,(int)$db->createCommand('SELECT COUNT(*) FROM support_messages')->queryScalar());
+        self::assertNull($db->createCommand('SELECT operator_replied_at FROM support_conversations WHERE id=1')->queryScalar());
     }
 
     public function testSettingsExposeOnlyOptionalEmailSwitch(): void

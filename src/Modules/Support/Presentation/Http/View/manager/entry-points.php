@@ -40,7 +40,7 @@ $actionHelp = Html::tag('div',
     ['class' => 'uk-text-small sw-entry-point-action-help']
 );
 $instructionOptions = ['' => 'Выберите статью'];
-$functionHelp = 'Этот код запускает выбранную кнопку без нажатия внутри виджета: открывает чат и выполняет её действие. Для типа «Готовый вопрос менеджеру» сразу отправляется вопрос клиента и уведомление менеджеру. Код можно привязать к своей кнопке на сайте или вызвать после успешного действия, например отправки заявки на проверку. Не вызывайте его при каждом обновлении страницы, чтобы не отправлять вопрос повторно.';
+$invocationHelpShown = false;
 foreach ($instructions as $instruction) {
     $instructionOptions[(int)$instruction->id] = (string)$instruction->title;
 }
@@ -170,13 +170,11 @@ foreach ($instructions as $instruction) {
                             ]) ?>
                         </div>
                     </div>
-                    <?php if (in_array($entryPoint->responseType, [SupportEntryPoint::RESPONSE_ANSWER, SupportEntryPoint::RESPONSE_QUESTION, SupportEntryPoint::RESPONSE_VISITOR_QUESTION], true)): ?>
+                    <?php if ($entryPoint->responseType === SupportEntryPoint::RESPONSE_VISITOR_QUESTION): ?>
                         <?php $callInputId = 'support-entry-call-' . (int)$entryPoint->id; ?>
                         <div class="uk-margin-small sw-entry-point-usage">
-                            <div class="uk-flex uk-flex-middle">
-                                <label class="uk-form-label" for="<?= Html::encode($callInputId) ?>">Вызов кнопки из кода сайта</label>
-                                <?= Html::button('<span uk-icon="icon: question; ratio: 0.8" aria-hidden="true"></span>', ['type' => 'button', 'class' => 'uk-button uk-button-text uk-margin-small-left', 'aria-label' => 'О вызове кнопки из кода сайта', 'title' => $functionHelp, 'uk-tooltip' => json_encode(['title' => $functionHelp, 'pos' => 'top-left'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]) ?>
-                            </div>
+                            <label class="uk-form-label" for="<?= Html::encode($callInputId) ?>"><?= Html::tag('span', 'Вызов кнопки из кода сайта', ['id' => $invocationHelpShown ? null : 'help-support-entry-invocation']) ?></label>
+                            <?php $invocationHelpShown = true; ?>
                             <div class="uk-flex uk-flex-middle uk-grid-small" uk-grid>
                                 <div class="uk-width-expand">
                                     <?= Html::input('text', null, 'window.SiteWidget.api.openSupportEntryPoint(' . (int)$entryPoint->id . ');', ['id' => $callInputId, 'class' => 'uk-input uk-form-small', 'readonly' => true]) ?>
@@ -239,7 +237,7 @@ function toggleEntryPointInstruction(form) {
     const opensInstruction = type.value === '{$instructionType}';
     instruction.hidden = !opensInstruction;
     if (response) response.hidden = opensInstruction || type.value === '{$visitorQuestionType}';
-    if (usage) usage.hidden = opensInstruction;
+    if (usage) usage.hidden = type.value !== '{$visitorQuestionType}';
 }
 
 document.addEventListener('click', async function (event) {

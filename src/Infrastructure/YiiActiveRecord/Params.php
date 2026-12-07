@@ -117,7 +117,8 @@ class Params extends ActiveRecord
             id: null,
             role: null,
             name: null,
-            email: null
+            email: null,
+            phone: null
         }
     };
     var script = document.createElement('script');

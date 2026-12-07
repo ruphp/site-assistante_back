@@ -85,6 +85,30 @@ class SupportController extends ApiController
         }
     }
 
+    public function actionActivity($publicKey): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        if (!Yii::$app->request->isPost) return $this->HTTPStatus(405, 'Method not allowed');
+        $id = filter_var($this->bodyParam('conversation_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $event = $this->bodyParam('event');
+        if (!$id || !in_array($event, ['visitor_activity', 'operator_seen'], true)) return $this->HTTPStatus(400, 'Invalid activity');
+        try {
+            $context = $this->visitorContext();
+            $this->contactAccessGuard->assertAvailable((int)$publicKey, $context);
+            $conversation = $this->contactRepository->getOpenForVisitor((int)$publicKey, $id, $context->resolvedVisitorId());
+            if ($conversation === null) return $this->HTTPStatus(404, 'Conversation not found');
+            if ($event === 'operator_seen' && $conversation->lastSenderType !== 'operator') return ['success' => false];
+            $updated = $event === 'visitor_activity'
+                ? $this->contactRepository->markVisitorActivity((int)$publicKey, $id)
+                : $this->contactRepository->markOperatorSeen((int)$publicKey, $id);
+            return ['success' => $updated];
+        } catch (AssistantContextNotFoundException $error) {
+            return $this->HTTPStatus(404, $error->getMessage());
+        } catch (SupportAccessDeniedException $error) {
+            return $this->HTTPStatus(403, $error->getMessage());
+        }
+    }
+
     public function actionStartConversation($publicKey): array
     {
         try {
