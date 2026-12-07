@@ -51,6 +51,11 @@ $this->title = $onboarding->isNewRecord ? 'Создать сценарий' : '�
         <div class="uk-margin">
             <label><?= Html::checkbox('Onboarding[auto_start]', (bool)$onboarding->auto_start) ?> Запускать автоматически, если посетитель ещё не проходил этот онбординг</label>
         </div>
+        <details class="uk-margin">
+            <summary>Подготовка элементов сайтом</summary>
+            <label><?= Html::checkbox('Onboarding[requires_before_step]', (bool)$onboarding->getAttribute('requires_before_step'), ['uncheck' => '0']) ?> Сайт подготавливает элементы перед шагом</label>
+            <div class="uk-text-meta">Для интеграции через API beforeStep, например раскрытия меню. Такой тур доступен только совместимой версии виджета.</div>
+        </details>
         <?php if ($roles !== []): ?>
             <div class="uk-margin">
                 <div class="uk-form-label">Показывать ролям</div>

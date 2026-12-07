@@ -51,6 +51,9 @@ final class OnboardingController extends ApiController
 
         $result = [];
         foreach ($query->all() as $onboarding) {
+            if ($onboarding->getAttribute('requires_before_step') && Yii::$app->request->get('onboarding_lifecycle') !== 'before-step-v1') {
+                continue;
+            }
             $interactive = $onboarding->interaction_mode === 'interactive';
             if ($interactive && Yii::$app->request->get('onboarding_capability') !== 'interactive-v1') {
                 continue;
@@ -84,6 +87,7 @@ final class OnboardingController extends ApiController
                 'type' => (int)$onboarding->type,
                 'auto_start' => (bool)$onboarding->auto_start,
                 'interaction_mode' => (string)$onboarding->interaction_mode,
+                'requires_before_step' => (bool)$onboarding->getAttribute('requires_before_step'),
                 'repeat_count' => 0,
                 'data' => array_map(
                     fn(OnboardingSectionRecord $section): array => $this->sectionPayload(
@@ -110,6 +114,9 @@ final class OnboardingController extends ApiController
         $result = [];
 
         foreach (OnboardingRecord::find()->where(['public_key' => $publicKey, 'is_active' => true])->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC])->all() as $onboarding) {
+            if ($onboarding->getAttribute('requires_before_step') && Yii::$app->request->get('onboarding_lifecycle') !== 'before-step-v1') {
+                continue;
+            }
             if ($onboarding->interaction_mode === 'interactive' && Yii::$app->request->get('onboarding_capability') !== 'interactive-v1') {
                 continue;
             }

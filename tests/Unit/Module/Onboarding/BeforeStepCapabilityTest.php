@@ -1,0 +1,75 @@
+<?php
+namespace tests\Unit\Module\Onboarding;
+
+use PHPUnit\Framework\TestCase;
+use Yii;
+
+final class BeforeStepCapabilityTest extends TestCase
+{
+    private $previousApp;
+    private $previousContainer;
+
+    protected function setUp(): void
+    {
+        $this->previousApp=Yii::$app;$this->previousContainer=Yii::$container;
+        Yii::$container=new \yii\di\Container();
+        new \yii\console\Application(['id'=>'before-step-tests','basePath'=>sys_get_temp_dir(),'components'=>['db'=>['class'=>\yii\db\Connection::class,'dsn'=>'sqlite::memory:']]]);
+        $request=new \yii\web\Request(['cookieValidationKey'=>'test','scriptFile'=>'/tmp/index.php','scriptUrl'=>'/index.php']);
+        Yii::$app->set('request',$request);Yii::$app->set('response',new \yii\web\Response());
+        $settings=$this->createStub(\app\Modules\Support\Application\Contract\SupportSettingsRepositoryInterface::class);
+        $settings->method('getForClient')->willReturn(new \app\Modules\Support\Domain\SupportSettings(77,plan:'pro'));
+        Yii::$container->set(\app\Modules\Support\Application\Contract\SupportSettingsRepositoryInterface::class,$settings);
+        $db=Yii::$app->db;
+        $tables=[
+            'sw_onboardings'=>['id'=>'pk','public_key'=>'integer','is_active'=>'boolean','auto_start'=>'boolean','sort_order'=>'integer','interaction_mode'=>'string','requires_before_step'=>'boolean','title'=>'string','timeout'=>'integer','type'=>'integer','is_blur'=>'boolean'],
+            'sw_onboarding_sections'=>['id'=>'pk','onboarding_id'=>'integer','title'=>'string','url'=>'string','include_children'=>'boolean','include_query'=>'boolean','sort_order'=>'integer','is_active'=>'boolean'],
+            'sw_onboarding_steps'=>['id'=>'pk','section_id'=>'integer','hint_id'=>'integer','text'=>'string','selector'=>'string','position'=>'integer','sort_order'=>'integer','is_active'=>'boolean','completion_selector'=>'string','completion_attribute'=>'string','completion_value'=>'string'],
+            'sw_onboarding_roles'=>['id'=>'pk','onboarding_id'=>'integer','role_id'=>'integer'],
+            'sw_onboarding_progress'=>['id'=>'pk','public_key'=>'integer','onboarding_id'=>'integer','visitor_key'=>'string','count_viewed'=>'integer','count_unviewed'=>'integer','is_finished'=>'boolean','updated_at'=>'string'],
+        ];
+        foreach($tables as $name=>$columns)$db->createCommand()->createTable($name,$columns)->execute();
+        foreach([901=>true,902=>false] as $id=>$required){
+            $db->createCommand()->insert('sw_onboardings',['id'=>$id,'public_key'=>77,'is_active'=>true,'auto_start'=>true,'sort_order'=>$id,'interaction_mode'=>'informational','requires_before_step'=>$required,'title'=>'Generic guide','timeout'=>0,'type'=>0,'is_blur'=>true])->execute();
+            $db->createCommand()->insert('sw_onboarding_sections',['id'=>$id,'onboarding_id'=>$id,'title'=>'Page','url'=>'/owner','include_children'=>false,'include_query'=>false,'sort_order'=>1,'is_active'=>true])->execute();
+            $db->createCommand()->insert('sw_onboarding_steps',['id'=>$id,'section_id'=>$id,'text'=>'Text','selector'=>'#sales','position'=>2,'sort_order'=>1,'is_active'=>true])->execute();
+            $db->createCommand()->insert('sw_onboarding_progress',['public_key'=>77,'onboarding_id'=>$id,'visitor_key'=>'user:1','count_viewed'=>0,'count_unviewed'=>1,'is_finished'=>false,'updated_at'=>'2026-12-07 00:00:00'])->execute();
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        Yii::$app->db->close();Yii::$app->errorHandler->unregister();Yii::$app=$this->previousApp;Yii::$container=$this->previousContainer;
+    }
+
+    private function controller(array $params=[])
+    {
+        Yii::$app->request->setQueryParams(array_replace(['pathname'=>'/owner','userId'=>1],$params));
+        return new \app\Presentation\Http\Controller\api\OnboardingController('onboarding',Yii::$app);
+    }
+
+    public function testAllThreeEntryPointsGateOnlyRequiredGuides(): void
+    {
+        self::assertSame([902],array_column($this->controller()->actionOnboardings(77),'id'));
+        self::assertSame([], $this->controller(['id'=>901])->actionTooltip(77));
+        self::assertSame([902],array_column($this->controller()->actionAllonboardings(77),'id'));
+        self::assertSame([], $this->controller(['id'=>901,'onboarding_lifecycle'=>'wrong'])->actionTooltip(77));
+        self::assertSame([901,902],array_column($this->controller(['onboarding_lifecycle'=>'before-step-v1'])->actionOnboardings(77),'id'));
+        self::assertSame([901,902],array_column($this->controller(['onboarding_lifecycle'=>'before-step-v1'])->actionAllonboardings(77),'id'));
+        self::assertSame([902],array_column($this->controller(['id'=>902])->actionTooltip(77),'id'));
+    }
+
+    public function testExplicitReplayOfFinishedGuideDoesNotResetHistory(): void
+    {
+        Yii::$app->db->createCommand()->update('sw_onboarding_progress',['count_viewed'=>1,'count_unviewed'=>0,'is_finished'=>true],['onboarding_id'=>901])->execute();
+        $before=Yii::$app->db->createCommand('SELECT * FROM sw_onboarding_progress ORDER BY id')->queryAll();
+        $data=$this->controller(['id'=>901,'onboarding_lifecycle'=>'before-step-v1'])->actionTooltip(77);
+        self::assertSame(0,$data[0]['data'][0]['start_step']);self::assertSame(1,$data[0]['count_viewed']);
+        self::assertTrue($data[0]['requires_before_step']);
+        self::assertSame($before,Yii::$app->db->createCommand('SELECT * FROM sw_onboarding_progress ORDER BY id')->queryAll());
+    }
+
+    public function testPageScopeStillAppliesWithCapability(): void
+    {
+        self::assertSame([], $this->controller(['id'=>901,'onboarding_lifecycle'=>'before-step-v1','pathname'=>'/owner/products'])->actionTooltip(77));
+    }
+}
