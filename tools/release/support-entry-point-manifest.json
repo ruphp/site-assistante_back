@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "requiresDatabaseBackup": false,
+  "frontendSource": "e1df6f3561c4e60e8ff66fc85d885144f85f606f",
+  "backendSource": "1494ff7",
+  "files": [
+    {
+      "file": "src/Modules/Support/Presentation/Http/View/manager/entry-points.php",
+      "beforeSha256": "d439ec42fd644ce717bb93bacadf09039ea6f5456e412dd54c9fb3e9ef414a1f",
+      "afterSha256": "9390149e2d02a3f156e71f1d33a51a85c205e87f5006d85581ab15a73939a65a"
+    },
+    {
+      "file": "src/Modules/Support/Application/UseCase/StartSupportConversationUseCase.php",
+      "beforeSha256": "9039b54d67480d634c6b0d2c0d82e2f66b689281c9cc2bb636ce655aac471c2b",
+      "afterSha256": "7646f811bb9c61449e7a49e90998896817373120c0b0bc131626785acab7b882"
+    },
+    {
+      "file": "web/static/lib.css",
+      "beforeSha256": "b3d308a87aefbd751c6418207acb58c7f4fbd094af2391476b7d5dd9767c71a7",
+      "afterSha256": "b3d308a87aefbd751c6418207acb58c7f4fbd094af2391476b7d5dd9767c71a7"
+    },
+    {
+      "file": "web/static/lib.js",
+      "beforeSha256": "7a20c88f4d97cbe1baa7614daeea80d4883ceb39149357ab4a0fb548fdabaa98",
+      "afterSha256": "79a5b014565fd8f99ec0d256beb6e53e20bc291c17df8fe8c0aa8dbb893527c2"
+    }
+  ]
+}
