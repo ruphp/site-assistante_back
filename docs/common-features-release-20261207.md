@@ -190,5 +190,8 @@ oldSDK failclosed, guest/public и JSON_HEX XSS PASS;577tests/1842assertions.
 и URL-политика не менялись; старые анонимные диалоги не объединялись.
 
 Host инструкции: docs/integrations/owner-support-profile.md и
-docs/releases/owner-support-profile-20261207.md. Host GitHub push отдельно ожидает
-human подтверждения по его README; это не препятствует уже выполненному deploy.
+docs/releases/owner-support-profile-20261207.md. После отдельного подтверждения
+владельца host GitHub push выполнен: origin/firstAfterRuphp/interactive-launch-tour-20261206
+до f9280e7. Между ним и production runtime ec16f8b нет runtime-отличий, последующие
+изменения только документационные. Maintenance OFF, shopsbox.ru HTTPS200;
+повторный deploy не нужен.
