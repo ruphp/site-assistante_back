@@ -18,7 +18,8 @@ final class VoluntaryContactRepositoryTest extends TestCase
             'id'=>'pk','public_key'=>'integer','visitor_id'=>'string','visitor_name'=>'string','visitor_email'=>'string','visitor_phone'=>'string','status'=>'string',
             'page_url'=>'string','created_at'=>'string','operator_replied_at'=>'string','operator_seen_at'=>'string','last_visitor_activity_at'=>'string','entry_point_id'=>'integer','priority'=>'integer',
         ])->execute();
-        $db->createCommand()->createTable('support_messages', ['id'=>'pk','conversation_id'=>'integer','public_key'=>'integer','sender_type'=>'string','created_at'=>'string'])->execute();
+        $db->createCommand()->createTable('support_messages', ['id'=>'pk','conversation_id'=>'integer','public_key'=>'integer','sender_type'=>'string','sender_id'=>'string','created_at'=>'string'])->execute();
+        $db->createCommand()->createTable('support_entry_points', ['id'=>'pk','public_key'=>'integer','title'=>'string','response_type'=>'string'])->execute();
         $db->createCommand()->createTable('support_projects', ['id'=>'pk','public_key'=>'integer','owner_public_key'=>'integer','enabled'=>'integer','is_default'=>'integer','name'=>'string','domain'=>'string'])->execute();
         foreach ([[1,77,'visitor-a','open'],[2,78,'visitor-a','open'],[3,77,'visitor-a','closed']] as [$id,$key,$visitor,$status]) {
             $db->createCommand()->insert('support_conversations',['id'=>$id,'public_key'=>$key,'visitor_id'=>$visitor,'status'=>$status,'priority'=>0])->execute();
@@ -42,6 +43,27 @@ final class VoluntaryContactRepositoryTest extends TestCase
         self::assertSame(array_replace($before,['visitor_phone'=>'+79991234567']),$after);
         self::assertSame('visitor-a',$result->visitorId);
         self::assertSame(0,(int)Yii::$app->db->createCommand('SELECT COUNT(*) FROM support_messages')->queryScalar());
+    }
+
+    public function testAutomaticAcknowledgementDoesNotAnswerAQuestion(): void
+    {
+        $db=Yii::$app->db;
+        $db->createCommand()->insert('support_entry_points',['id'=>7,'public_key'=>77,'title'=>'Question','response_type'=>'question'])->execute();
+        $db->createCommand()->update('support_conversations',['entry_point_id'=>7],['id'=>1])->execute();
+        foreach ([[1,'visitor','visitor-a'],[2,'operator','0']] as [$id,$type,$sender]) {
+            $db->createCommand()->insert('support_messages',['id'=>$id,'conversation_id'=>1,'public_key'=>77,'sender_type'=>$type,'sender_id'=>$sender,'created_at'=>'2026-12-07 08:56:12'])->execute();
+        }
+        $repo=new YiiSupportConversationRepository();
+        self::assertTrue($repo->getForClient(77,1)->waitsForOperator());
+        $repo->updateVisitorContact(77,1,'visitor-a','name','Name');
+        self::assertTrue($repo->getForClient(77,1)->waitsForOperator());
+        $db->createCommand()->insert('support_messages',['id'=>3,'conversation_id'=>1,'public_key'=>77,'sender_type'=>'operator','sender_id'=>'5','created_at'=>'2026-12-07 09:00:00'])->execute();
+        self::assertFalse($repo->getForClient(77,1)->waitsForOperator());
+        $db->createCommand()->update('support_messages',['sender_id'=>'0'],['id'=>3])->execute();
+        foreach (['answer','instruction'] as $type) {
+            $db->createCommand()->update('support_entry_points',['response_type'=>$type],['id'=>7])->execute();
+            self::assertFalse($repo->getForClient(77,1)->waitsForOperator());
+        }
     }
 
     public function testRejectsForeignVisitorProjectAndClosedConversation(): void

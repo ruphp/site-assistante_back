@@ -214,13 +214,18 @@ final class YiiSupportConversationRepository implements SupportConversationRepos
 
     private function map(SupportConversationRecord $record): SupportConversation
     {
-        $lastMessage = SupportMessageRecord::find()
+        $responseType = $this->entryPointResponseType((int)$record->public_key, $record->entry_point_id);
+        $lastMessageQuery = SupportMessageRecord::find()
             ->where([
                 'public_key' => (int)$record->public_key,
                 'conversation_id' => (int)$record->id,
             ])
-            ->orderBy(['id' => SORT_DESC])
-            ->one();
+            ->orderBy(['id' => SORT_DESC]);
+        // A canned acknowledgement is not an answer from a human operator.
+        if (in_array($responseType, [SupportEntryPoint::RESPONSE_QUESTION, SupportEntryPoint::RESPONSE_MANAGER_QUESTION], true)) {
+            $lastMessageQuery->andWhere(['not', ['sender_type' => 'operator', 'sender_id' => '0']]);
+        }
+        $lastMessage = $lastMessageQuery->one();
 
         $project = $this->projectInfoForConversation((int)$record->public_key, $record->page_url === null ? null : (string)$record->page_url);
 
@@ -243,7 +248,7 @@ final class YiiSupportConversationRepository implements SupportConversationRepos
             lastVisitorActivityAt: $record->last_visitor_activity_at === null ? null : (string)$record->last_visitor_activity_at,
             entryPointId: $record->entry_point_id === null ? null : (int)$record->entry_point_id,
             entryPointTitle: $this->entryPointTitle((int)$record->public_key, $record->entry_point_id),
-            entryPointResponseType: $this->entryPointResponseType((int)$record->public_key, $record->entry_point_id),
+            entryPointResponseType: $responseType,
             priority: (int)$record->priority,
         );
     }
