@@ -105,7 +105,7 @@ foreach ($instructions as $instruction) {
                                     <?= Html::button('<span uk-icon="icon: copy" aria-hidden="true"></span>', ['type' => 'button', 'class' => 'uk-button uk-button-default uk-button-small', 'title' => 'Скопировать вызов', 'aria-label' => 'Скопировать вызов', 'data-support-entry-copy' => $callInputId]) ?>
                                 </div>
                             </div>
-                            <p class="uk-text-meta">После сохранения настроек этот вызов откроет обычный чат и подставит вопрос. Посетитель отправит сообщение сам.</p>
+                            <p class="uk-text-meta">Этот вызов откроет чат и отправит готовый вопрос. Если не хватает обязательных контактов, виджет сначала запросит только их. Уже переданные сайтом данные используются без повторного ввода.</p>
                             <div class="uk-text-meta" role="status" data-support-entry-copy-status></div>
                         </div>
                     <?php endif; ?>

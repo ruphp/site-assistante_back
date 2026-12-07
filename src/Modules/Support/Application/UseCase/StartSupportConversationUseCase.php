@@ -77,9 +77,10 @@ final class StartSupportConversationUseCase implements StartSupportConversationU
             );
             $this->usage->incrementMessages($request->publicKey, $month);
             $this->realtimePublisher->publishMessage($conversation, $message);
-            if ($request->entryPointId === null || $request->proactiveReply) {
+            if ($request->entryPointId === null || $request->proactiveReply || $entryPoint?->responseType === SupportEntryPoint::RESPONSE_QUESTION) {
                 $this->managerNotifier->notifyVisitorMessage($conversation, $message);
-            } elseif ($entryPoint !== null && trim($entryPoint->description) !== '') {
+            }
+            if ($request->entryPointId !== null && !$request->proactiveReply && $entryPoint !== null && trim($entryPoint->description) !== '') {
                 $reply = $this->messages->addOperatorMessage(
                     $request->publicKey,
                     (int)$conversation->id,
