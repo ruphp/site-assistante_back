@@ -14,4 +14,18 @@ $html=$view->renderFile(dirname(__DIR__).'/src/Modules/Support/Presentation/Http
  'entryPoints'=>[$point],'managerQuestions'=>[],'limit'=>app\Modules\Support\Domain\SupportPlanLimit::forPlan('pro'),'plan'=>'pro','instructions'=>[],'activeProject'=>(object)['id'=>1],
 ]);
 if(!str_contains($html,'ID обращения: 7')||!str_contains($html,'window.SiteWidget.api.openSupportEntryPoint(7);')||!str_contains($html,'data-support-entry-copy'))throw new RuntimeException('Missing human-readable usage controls');
+if(!str_contains($html,'Вызов кнопки из кода сайта')||str_contains($html,'Вызов с кнопки на сайте'))throw new RuntimeException('Unexpected function-call label');
+$checkLayout=static function(string $markup,bool $canCreate,int $cards):void{
+    $dom=new DOMDocument();@$dom->loadHTML('<?xml encoding="utf-8" ?>'.$markup);$xpath=new DOMXPath($dom);
+    $help="contains(concat(' ',normalize-space(@class),' '),' sw-entry-point-action-help ')";
+    $card="contains(concat(' ',normalize-space(@class),' '),' sw-entry-point-card ')";
+    if($xpath->query('//div['.$card.']')->length!==$cards||$xpath->query('//div['.$card.']//div['.$help.']')->length!==0)throw new RuntimeException('Card explanations or card count changed');
+    if($xpath->query('//div['.$help.']')->length!==($canCreate?1:0))throw new RuntimeException('Creation explanation count changed');
+    if($canCreate){$ids=$xpath->query('//form//input[@name="SupportEntryPoint[id]"]');if(!$ids->length||$ids->item(0)->getAttribute('value')!=='')throw new RuntimeException('Creation form is not first');}
+};
+$checkLayout($html,true,1);
+foreach([[],array_map(static fn($id)=>new app\Modules\Support\Domain\SupportEntryPoint(id:$id,publicKey:77,title:'Existing button',responseType:'visitor_question'),range(7,11))] as $points){
+    $markup=$view->renderFile(dirname(__DIR__).'/src/Modules/Support/Presentation/Http/View/manager/entry-points.php',['entryPoints'=>$points,'managerQuestions'=>[],'limit'=>app\Modules\Support\Domain\SupportPlanLimit::forPlan('pro'),'plan'=>'pro','instructions'=>[],'activeProject'=>(object)['id'=>1]]);
+    $checkLayout($markup,count($points)<5,count($points));
+}
 echo json_encode(['html'=>$html,'js'=>implode("\n",array_filter($view->js[yii\web\View::POS_READY]??[],fn($js)=>str_contains($js,'function toggleEntryPointInstruction')))],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),PHP_EOL;

@@ -40,6 +40,7 @@ $actionHelp = Html::tag('div',
     ['class' => 'uk-text-small sw-entry-point-action-help']
 );
 $instructionOptions = ['' => 'Выберите статью'];
+$functionHelp = 'Этот код запускает выбранную кнопку без нажатия внутри виджета: открывает чат и выполняет её действие. Для типа «Готовый вопрос менеджеру» сразу отправляется вопрос клиента и уведомление менеджеру. Код можно привязать к своей кнопке на сайте или вызвать после успешного действия, например отправки заявки на проверку. Не вызывайте его при каждом обновлении страницы, чтобы не отправлять вопрос повторно.';
 foreach ($instructions as $instruction) {
     $instructionOptions[(int)$instruction->id] = (string)$instruction->title;
 }
@@ -52,109 +53,7 @@ foreach ($instructions as $instruction) {
         <p><?= Html::encode($planLabel) ?>-тариф: количество кнопок быстрых обращений - <?= Html::encode((string)$limit->maxEntryPoints) ?>. Обычный чат без кнопки остается доступен всегда с приоритетом 0.</p>
     </div>
 
-    <?php if ($entryPoints !== []): ?>
-        <div class="sw-entry-point-grid">
-            <?php foreach ($entryPoints as $entryPoint): ?>
-                <div class="sw-entry-point-card">
-                    <?php $form = \ruwmapps\yii2_uikit3\ActiveForm::begin([
-                        'action' => '/manager/support/entry-points?projectId=' . $activeProject->id,
-                        'options' => ['class' => 'uk-form-stacked sw-entry-point-card__form'],
-                    ]); ?>
-                    <?= Html::hiddenInput('SupportEntryPoint[id]', (string)$entryPoint->id) ?>
-                    <div class="uk-text-meta">ID обращения: <?= Html::encode((string)$entryPoint->id) ?></div>
-
-                    <div class="uk-margin-small">
-                        <?= Html::label('Название', null, ['class' => 'uk-form-label']) ?>
-                        <?= Html::textarea('SupportEntryPoint[title]', $entryPoint->title, [
-                            'class' => 'uk-textarea',
-                            'rows' => 2,
-                            'maxlength' => 255,
-                        ]) ?>
-                    </div>
-
-                    <div class="uk-margin-small sw-entry-point-response">
-                        <?= Html::label('Ответ', null, ['class' => 'uk-form-label']) ?>
-                        <?= Html::textarea('SupportEntryPoint[description]', $entryPoint->description, [
-                            'class' => 'uk-textarea',
-                            'rows' => 4,
-                        ]) ?>
-                        <div class="uk-text-meta">Для переноса строки используйте Enter. Ссылку можно вставить обычным URL.</div>
-                    </div>
-
-                    <?= $actionHelp ?>
-                    <div class="sw-entry-point-card__controls">
-                        <div>
-                            <?= Html::label('Действие кнопки', null, ['class' => 'uk-form-label']) ?>
-                            <?= Html::dropDownList('SupportEntryPoint[responseType]', $entryPoint->responseType, $responseTypeOptions, [
-                                'class' => 'uk-select',
-                            ]) ?>
-                        </div>
-                        <div>
-                            <?= Html::label('Приоритет', null, ['class' => 'uk-form-label']) ?>
-                            <?= Html::dropDownList('SupportEntryPoint[priority]', min($entryPoint->priority, $currentRankLimit), $currentRankOptions, [
-                                'class' => 'uk-select',
-                            ]) ?>
-                        </div>
-                        <div>
-                            <?= Html::label('Порядок', null, ['class' => 'uk-form-label']) ?>
-                            <?= Html::dropDownList('SupportEntryPoint[sortOrder]', min($entryPoint->sortOrder, $currentRankLimit), $currentRankOptions, [
-                                'class' => 'uk-select',
-                            ]) ?>
-                        </div>
-                    </div>
-                    <?php if (in_array($entryPoint->responseType, [SupportEntryPoint::RESPONSE_ANSWER, SupportEntryPoint::RESPONSE_QUESTION, SupportEntryPoint::RESPONSE_VISITOR_QUESTION], true)): ?>
-                        <?php $callInputId = 'support-entry-call-' . (int)$entryPoint->id; ?>
-                        <div class="uk-margin-small sw-entry-point-usage">
-                            <label class="uk-form-label" for="<?= Html::encode($callInputId) ?>">Вызов с кнопки на сайте</label>
-                            <div class="uk-flex uk-flex-middle uk-grid-small" uk-grid>
-                                <div class="uk-width-expand">
-                                    <?= Html::input('text', null, 'window.SiteWidget.api.openSupportEntryPoint(' . (int)$entryPoint->id . ');', ['id' => $callInputId, 'class' => 'uk-input uk-form-small', 'readonly' => true]) ?>
-                                </div>
-                                <div>
-                                    <?= Html::button('<span uk-icon="icon: copy" aria-hidden="true"></span>', ['type' => 'button', 'class' => 'uk-button uk-button-default uk-button-small', 'title' => 'Скопировать вызов', 'aria-label' => 'Скопировать вызов', 'data-support-entry-copy' => $callInputId]) ?>
-                                </div>
-                            </div>
-                            <p class="uk-text-meta">Этот вызов откроет чат и отправит текст кнопки. Для типа «Готовый вопрос менеджеру» автоматического ответа нет: обращение ждёт ответа менеджера. Контакты можно сообщить после отправки; известные сайту данные используются без повторного ввода.</p>
-                            <div class="uk-text-meta" role="status" data-support-entry-copy-status></div>
-                        </div>
-                    <?php endif; ?>
-
-                    <div class="uk-margin-small sw-entry-point-instruction">
-                        <?= Html::label('Статья инструкции', null, ['class' => 'uk-form-label']) ?>
-                        <?= Html::dropDownList('SupportEntryPoint[instructionId]', $entryPoint->instructionId, $instructionOptions, [
-                            'class' => 'uk-select',
-                        ]) ?>
-                        <div class="uk-text-meta">Посетитель откроет выбранную статью внутри виджета без создания диалога.</div>
-                    </div>
-
-                    <div class="sw-entry-point-card__footer">
-                        <label class="sw-entry-point-card__enabled">
-                            <?= Html::hiddenInput('SupportEntryPoint[enabled]', '0') ?>
-                            <?= Html::checkbox('SupportEntryPoint[enabled]', $entryPoint->enabled, ['value' => '1']) ?>
-                            <span>Показывать в виджете</span>
-                        </label>
-                        <div class="sw-entry-point-card__actions">
-                            <?= Html::submitButton('Сохранить', ['class' => 'uk-button uk-button-primary uk-button-small']) ?>
-                            <?= Html::a('Удалить', '/manager/support/entry-point/delete?id=' . $entryPoint->id . '&projectId=' . $activeProject->id, [
-                                'class' => 'uk-button uk-button-danger uk-button-small',
-                                'data-method' => 'post',
-                                'data-confirm' => 'Удалить кнопку обращения?',
-                            ]) ?>
-                        </div>
-                    </div>
-
-                    <?php \ruwmapps\yii2_uikit3\ActiveForm::end(); ?>
-                </div>
-            <?php endforeach; ?>
-        </div>
-    <?php else: ?>
-        <div class="uk-alert-primary" uk-alert>
-            <p>Кнопок пока нет. Посетитель сможет начать обычный чат через поле сообщения.</p>
-        </div>
-    <?php endif; ?>
-
     <?php if (count($entryPoints) < $limit->maxEntryPoints): ?>
-        <hr>
         <h4>Новая кнопка</h4>
         <?php $form = \ruwmapps\yii2_uikit3\ActiveForm::begin([
             'action' => '/manager/support/entry-points?projectId=' . $activeProject->id,
@@ -219,7 +118,112 @@ foreach ($instructions as $instruction) {
         </div>
         <?= Html::submitButton('Добавить кнопку', ['class' => 'uk-button uk-button-primary']) ?>
         <?php \ruwmapps\yii2_uikit3\ActiveForm::end(); ?>
+        <hr>
     <?php endif; ?>
+
+    <?php if ($entryPoints !== []): ?>
+        <div class="sw-entry-point-grid">
+            <?php foreach ($entryPoints as $entryPoint): ?>
+                <div class="sw-entry-point-card">
+                    <?php $form = \ruwmapps\yii2_uikit3\ActiveForm::begin([
+                        'action' => '/manager/support/entry-points?projectId=' . $activeProject->id,
+                        'options' => ['class' => 'uk-form-stacked sw-entry-point-card__form'],
+                    ]); ?>
+                    <?= Html::hiddenInput('SupportEntryPoint[id]', (string)$entryPoint->id) ?>
+                    <div class="uk-text-meta">ID обращения: <?= Html::encode((string)$entryPoint->id) ?></div>
+
+                    <div class="uk-margin-small">
+                        <?= Html::label('Название', null, ['class' => 'uk-form-label']) ?>
+                        <?= Html::textarea('SupportEntryPoint[title]', $entryPoint->title, [
+                            'class' => 'uk-textarea',
+                            'rows' => 2,
+                            'maxlength' => 255,
+                        ]) ?>
+                    </div>
+
+                    <div class="uk-margin-small sw-entry-point-response">
+                        <?= Html::label('Ответ', null, ['class' => 'uk-form-label']) ?>
+                        <?= Html::textarea('SupportEntryPoint[description]', $entryPoint->description, [
+                            'class' => 'uk-textarea',
+                            'rows' => 4,
+                        ]) ?>
+                        <div class="uk-text-meta">Для переноса строки используйте Enter. Ссылку можно вставить обычным URL.</div>
+                    </div>
+
+                    <div class="sw-entry-point-card__controls">
+                        <div>
+                            <?= Html::label('Действие кнопки', null, ['class' => 'uk-form-label']) ?>
+                            <?= Html::dropDownList('SupportEntryPoint[responseType]', $entryPoint->responseType, $responseTypeOptions, [
+                                'class' => 'uk-select',
+                            ]) ?>
+                        </div>
+                        <div>
+                            <?= Html::label('Приоритет', null, ['class' => 'uk-form-label']) ?>
+                            <?= Html::dropDownList('SupportEntryPoint[priority]', min($entryPoint->priority, $currentRankLimit), $currentRankOptions, [
+                                'class' => 'uk-select',
+                            ]) ?>
+                        </div>
+                        <div>
+                            <?= Html::label('Порядок', null, ['class' => 'uk-form-label']) ?>
+                            <?= Html::dropDownList('SupportEntryPoint[sortOrder]', min($entryPoint->sortOrder, $currentRankLimit), $currentRankOptions, [
+                                'class' => 'uk-select',
+                            ]) ?>
+                        </div>
+                    </div>
+                    <?php if (in_array($entryPoint->responseType, [SupportEntryPoint::RESPONSE_ANSWER, SupportEntryPoint::RESPONSE_QUESTION, SupportEntryPoint::RESPONSE_VISITOR_QUESTION], true)): ?>
+                        <?php $callInputId = 'support-entry-call-' . (int)$entryPoint->id; ?>
+                        <div class="uk-margin-small sw-entry-point-usage">
+                            <div class="uk-flex uk-flex-middle">
+                                <label class="uk-form-label" for="<?= Html::encode($callInputId) ?>">Вызов кнопки из кода сайта</label>
+                                <?= Html::button('<span uk-icon="icon: question; ratio: 0.8" aria-hidden="true"></span>', ['type' => 'button', 'class' => 'uk-button uk-button-text uk-margin-small-left', 'aria-label' => 'О вызове кнопки из кода сайта', 'title' => $functionHelp, 'uk-tooltip' => json_encode(['title' => $functionHelp, 'pos' => 'top-left'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]) ?>
+                            </div>
+                            <div class="uk-flex uk-flex-middle uk-grid-small" uk-grid>
+                                <div class="uk-width-expand">
+                                    <?= Html::input('text', null, 'window.SiteWidget.api.openSupportEntryPoint(' . (int)$entryPoint->id . ');', ['id' => $callInputId, 'class' => 'uk-input uk-form-small', 'readonly' => true]) ?>
+                                </div>
+                                <div>
+                                    <?= Html::button('<span uk-icon="icon: copy" aria-hidden="true"></span>', ['type' => 'button', 'class' => 'uk-button uk-button-default uk-button-small', 'title' => 'Скопировать вызов', 'aria-label' => 'Скопировать вызов', 'data-support-entry-copy' => $callInputId]) ?>
+                                </div>
+                            </div>
+                            <div class="uk-text-meta" role="status" data-support-entry-copy-status></div>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="uk-margin-small sw-entry-point-instruction">
+                        <?= Html::label('Статья инструкции', null, ['class' => 'uk-form-label']) ?>
+                        <?= Html::dropDownList('SupportEntryPoint[instructionId]', $entryPoint->instructionId, $instructionOptions, [
+                            'class' => 'uk-select',
+                        ]) ?>
+                        <div class="uk-text-meta">Посетитель откроет выбранную статью внутри виджета без создания диалога.</div>
+                    </div>
+
+                    <div class="sw-entry-point-card__footer">
+                        <label class="sw-entry-point-card__enabled">
+                            <?= Html::hiddenInput('SupportEntryPoint[enabled]', '0') ?>
+                            <?= Html::checkbox('SupportEntryPoint[enabled]', $entryPoint->enabled, ['value' => '1']) ?>
+                            <span>Показывать в виджете</span>
+                        </label>
+                        <div class="sw-entry-point-card__actions">
+                            <?= Html::submitButton('Сохранить', ['class' => 'uk-button uk-button-primary uk-button-small']) ?>
+                            <?= Html::a('Удалить', '/manager/support/entry-point/delete?id=' . $entryPoint->id . '&projectId=' . $activeProject->id, [
+                                'class' => 'uk-button uk-button-danger uk-button-small',
+                                'data-method' => 'post',
+                                'data-confirm' => 'Удалить кнопку обращения?',
+                            ]) ?>
+                        </div>
+                    </div>
+
+                    <?php \ruwmapps\yii2_uikit3\ActiveForm::end(); ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    <?php else: ?>
+        <div class="uk-alert-primary" uk-alert>
+            <p>Кнопок пока нет. Посетитель сможет начать обычный чат через поле сообщения.</p>
+        </div>
+    <?php endif; ?>
+
+
 </div>
 
 <?php

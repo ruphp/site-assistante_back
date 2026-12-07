@@ -110,6 +110,23 @@ final class StartSupportConversationUseCaseTest extends TestCase
         self::assertSame('email:user@example.com', $context->resolvedVisitorId());
     }
 
+    public function testEntryPointFromAnotherPublicKeyCannotBeInvoked(): void
+    {
+        $entries=new FakeSupportEntryPointRepository();
+        $entries->entryPoints[]=new SupportEntryPoint(7,10,'Question',responseType:'visitor_question');
+        $conversations=new FakeSupportConversationRepository();$messages=new FakeSupportMessageRepository();$notifier=new FakeSupportManagerNotifier();
+        $useCase=new StartSupportConversationUseCase($this->accessGuard(),$conversations,$entries,$messages,new FakeSupportUsageRepository(),new FakeSupportSettingsRepository(),$notifier,new FakeSupportRealtimePublisher());
+        try {
+            $useCase->start(new StartSupportConversationRequest(11,new SupportVisitorContext(visitorId:'visitor-other'),'Question',7));
+            self::fail('A foreign project entry point must be rejected');
+        } catch (\InvalidArgumentException $error) {
+            self::assertSame('Entry point not found',$error->getMessage());
+        }
+        self::assertSame([],$conversations->conversations);
+        self::assertSame([],$messages->messages);
+        self::assertSame(0,$notifier->count);
+    }
+
     public function testVisitorQuestionNotifiesWithoutAutomaticReplyAndOldTypesKeepTheirReplies(): void
     {
         foreach (['answer'=>[2,0], 'question'=>[2,1], 'visitor_question'=>[1,1]] as $type=>[$count,$notices]) {
