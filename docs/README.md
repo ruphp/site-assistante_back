@@ -7,6 +7,7 @@
 
 ## Пользовательские инструкции
 
+- [Навигация в кабинете и выбор проекта](user-guide/admin-navigation.md).
 - [Домены и явное разрешение поддоменов](user-guide/domains.md).
 - [Туры, подсказки и выполнение действий](user-guide/onboarding.md).
 - [Онлайн-поддержка и готовые вопросы](user-guide/support-questions.md).

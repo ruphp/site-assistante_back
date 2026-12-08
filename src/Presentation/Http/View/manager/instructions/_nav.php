@@ -12,12 +12,17 @@ $projectParam = ['projectId' => $activeProject->id];
 $items = [
     ['label' => 'Все инструкции', 'url' => ['/manager/instructions'] + $projectParam],
     ['label' => 'Разделы', 'url' => ['/manager/instructions/sections'] + $projectParam],
-    ['label' => 'Создать инструкцию', 'url' => ['/manager/instructions/create'] + $projectParam],
 ];
 ?>
 
-<div class="sw-instruction-nav uk-margin">
-    <?php foreach ($items as $item): ?>
-        <?= Html::a(Html::encode($item['label']), Url::to($item['url']), ['class' => 'uk-button uk-button-default uk-button-small']) ?>
-    <?php endforeach; ?>
-</div>
+<nav class="sw-module-nav sw-instruction-nav uk-margin" aria-label="Разделы инструкций">
+    <ul class="uk-tab">
+        <?php $sectionsPage = str_contains(Yii::$app->request->pathInfo, 'sections'); ?>
+        <?php foreach ($items as $index => $item): ?>
+            <?php $current = $sectionsPage === ($index === 1); ?>
+            <li<?= $current ? ' class="uk-active"' : '' ?>>
+                <?= Html::a(Html::encode($item['label']), Url::to($item['url']), ['aria-current' => $current ? 'page' : null]) ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</nav>

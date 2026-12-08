@@ -35,7 +35,7 @@ $requestRoutePath = trim((string)Yii::$app->request->pathInfo, '/');
 $isAdminSurface = preg_match('~^(?:manager|admin)(?:/|$)~', $requestPath) === 1
     || preg_match('~^(?:manager|admin)(?:/|$)~', $route) === 1;
 if ($isAdminSurface) {
-    $this->registerCssFile('/css/admin.css?v=20261208-soft-controls', ['depends' => [AppAsset::class]]);
+    $this->registerCssFile('/css/admin.css?v=20261208-workspace', ['depends' => [AppAsset::class]]);
 }
 $isAuthPage = in_array($route, ['site/login', 'site/join', 'site/send-email', 'site/auth'], true);
 $isLandingPage = in_array($route, ['site/index', 'site/index/'], true)
@@ -255,13 +255,14 @@ document.getElementById('sw-header')?.addEventListener('keydown', (event) => {
     const drop = panel && window.UIkit?.getComponent(panel, 'dropdown');
     if (!drop) return;
 
-    const trigger = group.querySelector('.sw-header__nav-button, .sw-header__nav-group');
+    const trigger = group.querySelector('.sw-header__nav-button, .sw-header__nav-group, .sw-admin-project__toggle');
+    if (!trigger) return;
     if (event.key === 'Escape' && drop.isToggled()) {
         event.preventDefault();
         drop.hide(false);
         trigger.focus();
     } else if (event.target === trigger && (event.key === 'ArrowDown'
-        || (trigger.classList.contains('sw-header__nav-button') && ['Enter', ' '].includes(event.key)))) {
+        || (trigger.tagName === 'BUTTON' && ['Enter', ' '].includes(event.key)))) {
         event.preventDefault();
         drop.show(undefined, false);
         requestAnimationFrame(() => panel.querySelector('a')?.focus());
@@ -392,7 +393,10 @@ $this->beginPage();
     <span class="sw-header__logo-line">Widget</span>
 </span>
                 </a>
-                <nav class="sw-header__nav" aria-label="Основная навигация">
+                <?php if ($isAdminSurface): ?>
+                    <?= $this->renderFile(__DIR__ . '/_admin_project.php', compact('activeProject', 'projectItems')) ?>
+                <?php endif; ?>
+                <nav class="sw-header__nav" aria-label="Основная навигация"<?= $isAdminSurface ? ' hidden' : '' ?>>
                     <?php foreach ($menu as $item): ?>
                         <?php if (isset($item['items'])): ?>
                             <div class="uk-inline">
@@ -468,6 +472,11 @@ $this->beginPage();
             </div>
         </header>
 
+        <?php if ($isAdminSurface): ?>
+        <div class="sw-admin-workspace">
+            <?= $this->renderFile(__DIR__ . '/_admin_navigation.php', ['menu' => $menu, 'showProjects' => $activeProject !== null && $isOwner]) ?>
+            <main class="sw-admin-main" id="admin-content">
+        <?php endif; ?>
         <div class="uk-container uk-margin">
             <?= Alert::widget() ?>
         </div>
@@ -476,7 +485,7 @@ $this->beginPage();
                  uk-height-viewport="expand:true">
             <div class="uk-container uk-container-medium">
                 <div class="uk-width-1-1">
-                    <?php if ($activeProject !== null): ?>
+                    <?php if ($activeProject !== null && !$isAdminSurface): ?>
                         <div class="uk-container uk-margin-bottom">
                             <div class="uk-text-break">
                                 <span class="uk-text-meta">Проект</span>
@@ -491,6 +500,10 @@ $this->beginPage();
                 </div>
             </div>
         </section>
+        <?php if ($isAdminSurface): ?>
+            </main>
+        </div>
+        <?php endif; ?>
         <?php if (empty($this->params['hideLayoutFooter'])): ?>
             <footer class="sw-footer uk-margin-top">
                 <div class="sw-footer__inner">
@@ -536,6 +549,9 @@ $this->beginPage();
 
     <div id="offcanvas" uk-offcanvas="overlay: true">
         <div class="uk-offcanvas-bar">
+            <?php if ($isAdminSurface): ?>
+                <button class="uk-offcanvas-close" type="button" uk-close aria-label="Закрыть меню"></button>
+            <?php endif; ?>
             <ul class="uk-nav uk-nav-default">
                 <?php foreach ($menu as $item): ?>
                     <li>

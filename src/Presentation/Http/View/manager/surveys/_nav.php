@@ -9,14 +9,11 @@ use yii\helpers\Url;
  */
 
 $projectParam = ['projectId' => $activeProject->id];
-$items = [
-    ['label' => 'Анкеты', 'url' => ['/manager/surveys'] + $projectParam],
-    ['label' => 'Создать анкету', 'url' => ['/manager/surveys/create'] + $projectParam],
-];
+$formPage = preg_match('~/(?:create|update)$~', Yii::$app->request->pathInfo) === 1;
 ?>
 
-<div class="sw-instruction-nav uk-margin">
-    <?php foreach ($items as $item): ?>
-        <?= Html::a(Html::encode($item['label']), Url::to($item['url']), ['class' => 'uk-button uk-button-default uk-button-small']) ?>
-    <?php endforeach; ?>
-</div>
+<?php if ($formPage): ?>
+<nav class="uk-margin" aria-label="Навигация по анкетам">
+    <?= Html::a('<span uk-icon="icon: arrow-left; ratio: 0.9" aria-hidden="true"></span> Все анкеты', ['/manager/surveys'] + $projectParam) ?>
+</nav>
+<?php endif; ?>

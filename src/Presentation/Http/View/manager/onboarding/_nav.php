@@ -27,7 +27,7 @@ $items = [
 $hintPage = str_contains(Yii::$app->requestedRoute ?? '', 'hint') || str_contains(Yii::$app->request->pathInfo, 'hint');
 ?>
 
-<nav class="sw-onboarding-nav uk-margin" aria-label="Разделы онбординга">
+<nav class="sw-module-nav sw-onboarding-nav uk-margin" aria-label="Разделы онбординга">
     <ul class="uk-tab">
     <?php foreach ($items as $index => $item): ?>
         <?php $current = $hintPage === ($index === 1); ?>
