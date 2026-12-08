@@ -1,6 +1,7 @@
 .sw-admin {
     --sw-admin-border: #d3d8e0;
     --sw-admin-radius: 6px;
+    --sw-admin-sidebar-width: 272px;
     color: #242a35;
     background: #fff;
 }
@@ -43,7 +44,7 @@
     gap: 24px;
 }
 
-.sw-admin .sw-header__brand { width: 192px; }
+.sw-admin .sw-header__brand { width: calc(var(--sw-admin-sidebar-width) - 48px); }
 .sw-admin .sw-header__mark,
 .sw-admin .sw-header__mark svg { width: 34px; height: 38px; }
 .sw-admin .sw-header__logo-text,
@@ -91,7 +92,7 @@
 .sw-admin-project__menu a:hover,
 .sw-admin-project__menu a[aria-current="page"] { background: #f0edf8; color: #453078; text-decoration: none; }
 
-.sw-admin-workspace { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: calc(100vh - 68px); }
+.sw-admin-workspace { display: grid; grid-template-columns: var(--sw-admin-sidebar-width) minmax(0, 1fr); min-height: calc(100vh - 68px); }
 .sw-admin-sidebar { position: sticky; top: 68px; align-self: start; height: calc(100vh - 68px); display: flex; flex-direction: column; box-sizing: border-box; padding: 20px 14px; background: #f8f9fc; border-right: 1px solid #e4e7ed; }
 .sw-admin-sidebar > nav:first-child { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .sw-admin-sidebar__items,
@@ -245,6 +246,25 @@
 
 .sw-admin .sw-form-panel {
     line-height: 1.5;
+}
+
+.sw-admin-main form { max-width: 880px; box-sizing: border-box; }
+.sw-admin-main form.sw-instruction-form { max-width: 1040px; }
+.sw-admin-main form .uk-input { max-width: 520px; }
+.sw-admin-main form .uk-select { max-width: 420px; }
+.sw-admin-main form .uk-textarea { max-width: 720px; }
+.sw-admin-main form input.uk-input[type="number"]:not(#widget-position-number) { width: 128px; max-width: 100%; }
+.sw-admin-main form input.uk-input[type="tel"] { max-width: 320px; }
+.sw-admin-main form .uk-text-meta,
+.sw-admin-main form > p { max-width: 72ch; }
+.sw-admin-main .sw-help-form > .uk-grid:has(#nav-timeout) { max-width: 440px; }
+.sw-admin-main .uk-card-body:has(> form) { max-width: 960px; box-sizing: border-box; padding: 24px; }
+.sw-admin-main .sw-profile-page { max-width: 960px; margin-left: 0; }
+@media (max-width: 639px) {
+    .sw-admin-main .uk-card-body:has(> form) { padding: 18px; }
+    .sw-admin-main form .uk-input,
+    .sw-admin-main form .uk-select,
+    .sw-admin-main form .uk-textarea { max-width: 100%; }
 }
 
 .sw-admin .uk-container > .uk-flex-between {

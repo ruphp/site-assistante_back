@@ -13,7 +13,7 @@ use yii\helpers\Html;
 $this->title = 'Моя карточка менеджера';
 $telegramEnabled = TelegramManagerBotService::enabled();
 ?>
-<div class="uk-container uk-margin">
+<div class="uk-container uk-margin sw-profile-page">
     <h3>Личный кабинет</h3>
 
     <div class="uk-card uk-card-default uk-card-body uk-margin">
