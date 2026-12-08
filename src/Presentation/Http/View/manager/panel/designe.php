@@ -21,7 +21,7 @@ $form = ActiveForm::begin([
         'options' => ['id' => 'testForm', 'class' => 'uk-form-stacked'],
     ]);
 
-echo $form->field($params, 'leftbutton')->label('Где показывать кнопку виджета')->radioList([
+echo $form->field($params, 'leftbutton')->label('Положение кнопки на вашем сайте')->radioList([
     0 => 'Справа',
     1 => 'Слева',
 ]);
@@ -36,6 +36,7 @@ $verticalPercent = $params->button_vertical_percent === null ? 50 : (int)$params
             <span aria-hidden="true">%</span>
         </div>
         <div class="sw-widget-position__scale" aria-hidden="true"><span>Верх · 0%</span><span>Центр · 50%</span><span>Низ · 100%</span></div>
+        <p class="uk-text-meta uk-margin-small-top" id="widget-position-preview-note" hidden>Кнопка виджета на этой странице показывает выбранное положение.</p>
     </div>
 <?php
 
@@ -46,10 +47,22 @@ $this->registerJs(<<<'JS'
     const range = document.getElementById('widget-position-range');
     const number = document.getElementById('widget-position-number');
     if (!range || !number) return;
-    range.addEventListener('input', () => { number.value = range.value; });
+    const note = document.getElementById('widget-position-preview-note');
+    const applyPreview = () => {
+        const api = window.SiteWidget?.api;
+        if (!api?.capabilities?.buttonPositionPreview || !number.validity.valid) return;
+        const side = document.querySelector('input[name="Params[leftbutton]"]:checked')?.value === '1' ? 'left' : 'right';
+        if (api.previewButtonPosition({side, percent: Number(number.value)}) && note) note.hidden = false;
+    };
+    range.addEventListener('input', () => { number.value = range.value; applyPreview(); });
     number.addEventListener('input', () => {
-        if (number.value !== '' && number.validity.valid) range.value = number.value;
+        if (number.value !== '' && number.validity.valid) { range.value = number.value; applyPreview(); }
     });
+    document.querySelectorAll('input[name="Params[leftbutton]"]').forEach(input => input.addEventListener('change', applyPreview));
+    document.addEventListener('smartiusready', applyPreview);
+    window.addEventListener('pageshow', applyPreview);
+    window.addEventListener('pagehide', () => window.SiteWidget?.api?.clearButtonPositionPreview?.());
+    applyPreview();
 })();
 JS);
 ?>
