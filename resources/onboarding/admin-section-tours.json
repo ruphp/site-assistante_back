@@ -2,66 +2,66 @@
   {
     "title": "Инструкции",
     "url": "/manager/instructions",
-    "invitation_text": "Покажем, где создавать инструкции, как разложить их по разделам и посмотреть отклик посетителей. Это займёт около минуты.",
+    "invitation_text": "Показать, как создавать инструкции?",
     "steps": [
-      ["#help-instructions-list", "Инструкции - ваша база знаний. Посетитель открывает статью в виджете и может найти ответ без обращения к менеджеру."],
-      [".sw-admin-main a[href^=\"/manager/instructions/create\"]", "Начните с новой инструкции: задайте понятное название, напишите ответ и включите статью, когда она готова к показу."],
-      [".sw-admin-main .sw-module-nav", "В разделе «Разделы» можно сгруппировать статьи по темам. Например: подключение, оплата и работа с сервисом."],
-      [".sw-instruction-summary .sw-module-stat:nth-child(3) b", "Здесь показано общее количество отзывов. У отдельной статьи кнопка «Статистика» открывает её просмотры, оценки и отзывы."]
+      [".sw-admin-sidebar a[href=\"/manager\"], #offcanvas.uk-open .sw-admin-mobile-navigation a[href=\"/manager\"]", "Выберите сайт в «Мои проекты»."],
+      [".sw-admin-main a[href^=\"/manager/instructions/create\"]", "Создайте статью с ответом на вопрос посетителя."],
+      [".sw-instruction-nav a[href^=\"/manager/instructions/sections\"]", "Сгруппируйте статьи по темам: например, «Подключение» и «Оплата»."],
+      [".sw-instruction-summary .sw-module-stat:nth-child(3) b", "Отзывы к статье - в её «Статистике»."]
     ]
   },
   {
     "title": "Онбординги",
     "url": "/manager/onboarding",
-    "invitation_text": "За минуту разберёмся, чем сценарий отличается от отдельной подсказки и с чего начать свой тур.",
+    "invitation_text": "Показать настройку сценариев?",
     "steps": [
-      ["#help-onboarding-list", "Сценарий ведёт посетителя по нескольким шагам. Каждый шаг объясняет конкретный элемент сайта."],
+      [".sw-admin-sidebar a[href=\"/manager\"], #offcanvas.uk-open .sw-admin-mobile-navigation a[href=\"/manager\"]", "Выберите сайт в «Мои проекты»."],
       [".sw-admin-main a[href^=\"/manager/onboarding/create\"]", "Ознакомительный тур листают кнопкой «Далее». Практический ждёт подтверждения действия от сайта."],
-      [".sw-admin-main .sw-onboarding-nav", "Подсказки работают и отдельно от сценария. Для короткого пояснения рядом с полем не обязательно создавать целый тур."],
-      [".sw-onboarding-summary .sw-module-stat:first-child b", "Создайте сценарий, затем добавьте его страницы в «Разделах», а на каждой странице - шаги с целями. Проверьте тур на своём сайте перед автозапуском."]
+      [".sw-onboarding-nav a[href^=\"/manager/onboarding/hints\"]", "Для пояснения к одному полю или кнопке создайте отдельную подсказку."],
+      [".sw-onboarding-list .sw-instruction-card:first-child a[href^=\"/manager/onboarding/sections\"], .sw-admin-main:not(:has(.sw-onboarding-list .sw-instruction-card)) a[href^=\"/manager/onboarding/create\"]", "В «Разделах» сценария добавьте страницы сайта, затем шаги для каждой страницы."]
     ]
   },
   {
     "title": "Подсказки",
     "url": "/manager/onboarding/hints",
-    "invitation_text": "Покажем, как использовать короткие пояснения у кнопок и полей, не создавая длинный тур.",
+    "invitation_text": "Показать, как создавать подсказки?",
     "steps": [
-      ["#help-hints-list", "Подсказка объясняет один элемент: например, что вводить в поле или что произойдёт при нажатии кнопки."],
-      [".sw-admin-main a[href^=\"/manager/onboarding/hint-create\"]", "Задайте понятный текст и выберите элемент сайта. Проверьте адреса показа, чтобы подсказка появлялась только там, где нужна."],
-      [".sw-admin-main .sw-onboarding-nav", "Подсказку можно показывать самостоятельно или использовать в сценарии. Когда объяснение готово, проверьте его на компьютере и телефоне."]
+      [".sw-admin-sidebar a[href=\"/manager\"], #offcanvas.uk-open .sw-admin-mobile-navigation a[href=\"/manager\"]", "Выберите сайт в «Мои проекты»."],
+      [".sw-admin-main a[href^=\"/manager/onboarding/hint-create\"]", "Напишите пояснение, выберите элемент сайта и страницы показа."],
+      [".sw-onboarding-nav a[href^=\"/manager/onboarding?\"]", "Несколько подсказок можно объединить в сценарий."]
     ]
   },
   {
     "title": "Быстрые обращения",
     "url": "/manager/support/entry-points",
-    "invitation_text": "Разберёмся, какая кнопка отвечает сама, какая зовёт менеджера и какая открывает инструкцию.",
+    "invitation_text": "Показать типы быстрых кнопок?",
     "steps": [
-      [".sw-admin-main h1", "Быстрые обращения помогают посетителю начать с готового вопроса, а не формулировать его с нуля."],
-      ["#support-entry-title, .sw-entry-point-card textarea[name=\"SupportEntryPoint[title]\"]", "Название видно посетителю. Пишите от его лица: «Рассчитать доставку» или «Когда опубликуют магазин?»."],
-      ["#support-entry-response-type, .sw-entry-point-card select[name=\"SupportEntryPoint[responseType]\"]", "«Готовый ответ» отвечает без уведомления менеджеру. «Уточняющий вопрос» задаёт уточнение и уведомляет менеджера."],
-      ["#support-entry-response-type, .sw-entry-point-card select[name=\"SupportEntryPoint[responseType]\"]", "«Готовый вопрос менеджеру» отправляет вопрос от клиента без автоответа. «Открыть инструкцию» показывает статью без создания диалога."],
-      ["#support-entry-priority, .sw-entry-point-card select[name=\"SupportEntryPoint[priority]\"]", "Приоритет определяет важность обращения для менеджера. Порядок задаёт место кнопки в виджете. Это разные настройки."]
+      [".sw-admin-sidebar a[href=\"/manager\"], #offcanvas.uk-open .sw-admin-mobile-navigation a[href=\"/manager\"]", "Выберите сайт в «Мои проекты»."],
+      ["#support-entry-title, .sw-admin-main:not(:has(#support-entry-title)) .sw-entry-point-card:first-child textarea[name=\"SupportEntryPoint[title]\"]", "Текст кнопки: например, «Рассчитать доставку» или «Сообщить об ошибке»."],
+      ["#support-entry-response-type, .sw-admin-main:not(:has(#support-entry-response-type)) .sw-entry-point-card:first-child select[name=\"SupportEntryPoint[responseType]\"]", "«Готовый ответ» - без вызова менеджера. «Уточняющий вопрос» - уточнение клиенту и уведомление менеджеру."],
+      ["#support-entry-response-type, .sw-admin-main:not(:has(#support-entry-response-type)) .sw-entry-point-card:first-child select[name=\"SupportEntryPoint[responseType]\"]", "«Готовый вопрос менеджеру» - отправка вопроса без автоответа. «Открыть инструкцию» - статья без диалога."],
+      ["#support-entry-priority, .sw-admin-main:not(:has(#support-entry-priority)) .sw-entry-point-card:first-child select[name=\"SupportEntryPoint[priority]\"]", "Приоритет - важность обращения. Порядок - место кнопки в виджете."]
     ]
   },
   {
     "title": "Анкеты",
     "url": "/manager/surveys",
-    "invitation_text": "Покажем, где создать анкету и как следить за собранными ответами.",
+    "invitation_text": "Показать создание анкеты?",
     "steps": [
-      [".sw-admin-main h3", "Анкеты собирают ответы посетителей: текст, выбор из вариантов или оценку. Используйте их для конкретного вопроса, а не вместо чата."],
-      [".sw-admin-main a[href^=\"/manager/surveys/create\"]", "Создайте анкету, добавьте вопросы и настройте условия показа. Сначала проверьте её сами, затем включайте для посетителей."],
-      [".sw-survey-summary .sw-module-stat:nth-child(3) b", "Здесь видно число ответов. Отложенная анкета - ещё не ответ: посетитель сможет вернуться к ней в виджете."]
+      [".sw-admin-sidebar a[href=\"/manager\"], #offcanvas.uk-open .sw-admin-mobile-navigation a[href=\"/manager\"]", "Выберите сайт в «Мои проекты»."],
+      [".sw-admin-main a[href^=\"/manager/surveys/create\"]", "Добавьте вопросы: текст, варианты ответа или оценку."],
+      [".sw-survey-summary .sw-module-stat:nth-child(3) b", "Здесь - полученные ответы. Отложенные анкеты считаются отдельно."]
     ]
   },
   {
     "title": "Подключение",
     "url": "/manager/params",
-    "invitation_text": "Покажем, где разрешить домены и взять код для установки виджета на сайт.",
+    "invitation_text": "Показать подключение виджета?",
     "steps": [
-      [".sw-admin-main h1", "У каждого проекта свой код подключения. Устанавливайте на сайт код именно того проекта, которым хотите управлять."],
-      ["#params-domain", "Разрешите основной домен и нужные поддомены. *.example.ru разрешает поддомены, но не сам example.ru."],
-      [".sw-admin-main form button[type=\"submit\"]", "Сохраните настройки подключения. Изменение поля без сохранения ещё не меняет разрешённые адреса."],
-      ["#connection-code h2", "Разместите код на нужных страницах сайта. Известные имя, email и телефон можно передать виджету из аккаунта посетителя."]
+      [".sw-admin-sidebar a[href=\"/manager\"], #offcanvas.uk-open .sw-admin-mobile-navigation a[href=\"/manager\"]", "Выберите сайт в «Мои проекты»."],
+      ["#params-domain", "Здесь задаются адреса, где разрешён виджет. Введите домены через запятую: example.ru, www.example.ru. Для всех поддоменов добавьте *.example.ru. Сам example.ru указывается отдельно."],
+      ["#connection-code h2", "Скопируйте код целиком и вставьте перед </body> на страницах сайта."],
+      ["#params-domain", "После установки откройте свой сайт и проверьте, появилась ли кнопка виджета."]
     ]
   }
 ]

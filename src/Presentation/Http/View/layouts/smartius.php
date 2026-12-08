@@ -43,6 +43,7 @@ $isAdminSurface = preg_match('~^(?:manager|admin)(?:/|$)~', $requestPath) === 1
     ));
 if ($isAdminSurface) {
     $this->registerCssFile('/css/admin.css?v=20261208-sidebar-account', ['depends' => [AppAsset::class]]);
+    $this->registerJsFile('/js/admin-tour-navigation.js?v=20261208-projects', ['depends' => [AppAsset::class]]);
 }
 $isAuthPage = in_array($route, ['site/login', 'site/join', 'site/send-email', 'site/auth'], true);
 $isLandingPage = in_array($route, ['site/index', 'site/index/'], true)
