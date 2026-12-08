@@ -75,6 +75,7 @@ final class BuildAssistantConfigurationUseCase implements BuildAssistantConfigur
             plan: $this->planPayload($supportSettings),
             autoOpenSnoozeMinutes: $supportSettings->autoOpenSnoozeMinutes,
             branding: $this->brandingForSettings($supportSettings),
+            buttonVerticalPercent: isset($client->params['button_vertical_percent']) ? (int)$client->params['button_vertical_percent'] : null,
         );
 
         try {

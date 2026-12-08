@@ -19,6 +19,7 @@ final class AssistantConfigurationResponse
         public readonly array $plan = [],
         public readonly int $autoOpenSnoozeMinutes = 0,
         public readonly array $branding = [],
+        public readonly ?int $buttonVerticalPercent = null,
     ) {
     }
 
@@ -42,6 +43,7 @@ final class AssistantConfigurationResponse
             $this->plan,
             $this->autoOpenSnoozeMinutes,
             $this->branding,
+            $this->buttonVerticalPercent,
         );
     }
 
@@ -62,6 +64,7 @@ final class AssistantConfigurationResponse
             'plan' => $this->plan,
             'auto_open_snooze_minutes' => $this->autoOpenSnoozeMinutes,
             'branding' => $this->branding,
+            'button_vertical_percent' => $this->buttonVerticalPercent,
         ];
     }
 }

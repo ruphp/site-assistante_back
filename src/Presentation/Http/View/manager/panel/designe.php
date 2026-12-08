@@ -26,8 +26,32 @@ echo $form->field($params, 'leftbutton')->label('Где показывать к�
     1 => 'Слева',
 ]);
 
+$verticalPercent = $params->button_vertical_percent === null ? 50 : (int)$params->button_vertical_percent;
+?>
+    <div class="sw-widget-position uk-margin">
+        <label class="uk-form-label" for="widget-position-range">Положение кнопки по высоте</label>
+        <div class="sw-widget-position__controls">
+            <?= Html::input('range', null, $verticalPercent, ['id' => 'widget-position-range', 'class' => 'uk-range', 'min' => 0, 'max' => 100, 'step' => 10]) ?>
+            <?= Html::input('number', 'Params[button_vertical_percent]', $verticalPercent, ['id' => 'widget-position-number', 'class' => 'uk-input', 'min' => 0, 'max' => 100, 'step' => 10, 'required' => true, 'aria-label' => 'Положение кнопки в процентах']) ?>
+            <span aria-hidden="true">%</span>
+        </div>
+        <div class="sw-widget-position__scale" aria-hidden="true"><span>Верх · 0%</span><span>Центр · 50%</span><span>Низ · 100%</span></div>
+    </div>
+<?php
+
 echo Html::submitButton('Сохранить положение кнопки', ['class' => 'uk-button uk-button-primary']);
 ActiveForm::end();
+$this->registerJs(<<<'JS'
+(() => {
+    const range = document.getElementById('widget-position-range');
+    const number = document.getElementById('widget-position-number');
+    if (!range || !number) return;
+    range.addEventListener('input', () => { number.value = range.value; });
+    number.addEventListener('input', () => {
+        if (number.value !== '' && number.validity.valid) range.value = number.value;
+    });
+})();
+JS);
 ?>
     <section class="uk-margin-medium-top">
         <h2 class="uk-h4">Подпись SiteWidget</h2>

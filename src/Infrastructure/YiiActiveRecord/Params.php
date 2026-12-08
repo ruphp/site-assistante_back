@@ -39,6 +39,9 @@ class Params extends ActiveRecord
         return [
             [['public_key'], 'required'],
             [['public_key', 'run',  'tab_tickets', 'tab_tp_contacts' , 'leftbutton',  'timeout', 'is_uuid','chatbot_bigdata_system_id','chatbot_bigdata_is_active'], 'integer'],
+            ['button_vertical_percent', 'default', 'value' => null],
+            ['button_vertical_percent', 'integer', 'min' => 0, 'max' => 100],
+            ['button_vertical_percent', 'in', 'range' => range(0, 100, 10)],
             [['design', 'tp_contacts',  'token_stp', 'server_stp','domain'], 'string', 'max' => 500],
             [['default_answer'], 'string', 'max' => 255]
         ];
@@ -58,6 +61,7 @@ class Params extends ActiveRecord
             'tp_contacts'        => 'Контакты ТП',
             'design'         => 'Выбор темы',
             'leftbutton'         => 'Расположение кнопки по горизонтали',
+            'button_vertical_percent' => 'Положение кнопки по высоте',
             'default_answer'     => 'Приветственное сообщение по умолчанию, для чат ботов',
             'timeout'            => 'Таймаут запуска действий',
             'is_uuid'            => 'Используется ли uuid для пользователей сайта',
@@ -113,6 +117,7 @@ class Params extends ActiveRecord
         customUrl: '" .$domaincustom. "',
         supportWsUrl: '" .$domainWs. "',
         publicKey: " . $user . ",
+        supportContext: null,
         _user: {
             id: null,
             role: null,

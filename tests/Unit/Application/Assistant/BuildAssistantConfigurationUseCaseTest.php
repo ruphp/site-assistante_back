@@ -20,6 +20,24 @@ use PHPUnit\Framework\TestCase;
 
 final class BuildAssistantConfigurationUseCaseTest extends TestCase
 {
+    public function testOptionalButtonPercentPreservesZeroAndRedisFallback(): void
+    {
+        require_once dirname(__DIR__, 4) . '/vendor/yiisoft/yii2/Yii.php';
+        $previousApp = \Yii::$app;
+        new \yii\console\Application(['id' => 'position-config-test', 'basePath' => dirname(__DIR__, 4), 'components' => ['db' => ['class' => \yii\db\Connection::class, 'dsn' => 'sqlite::memory:']]]);
+        \Yii::$app->db->createCommand()->createTable('sw_instruction_articles', ['id' => 'pk', 'public_key' => 'integer', 'is_active' => 'boolean', 'admin_blocked' => 'boolean'])->execute();
+        try {
+        foreach ([null, 0, 50, 100] as $percent) {
+            $useCase = new BuildAssistantConfigurationUseCase(new FakeAssistantContextRepository($this->context(['button_vertical_percent' => $percent])), new FakeAssistantConfigurationLogger(), new FakeClientModuleAccessRepository([]), new FakeSupportSettingsRepository());
+            $response = $useCase->build(new BuildAssistantConfigurationRequest(10));
+            self::assertSame($percent, $response->toArray()['button_vertical_percent']);
+            self::assertSame($percent, $response->withRedisError()->toArray()['button_vertical_percent']);
+        }
+        $useCase = new BuildAssistantConfigurationUseCase(new FakeAssistantContextRepository($this->context()), new FakeAssistantConfigurationLogger(), new FakeClientModuleAccessRepository([]), new FakeSupportSettingsRepository());
+        self::assertNull($useCase->build(new BuildAssistantConfigurationRequest(10))->toArray()['button_vertical_percent']);
+        } finally { \Yii::$app->errorHandler->unregister(); \Yii::$app = $previousApp; }
+    }
+
     public function testBuildsConfigurationWithEnabledModules(): void
     {
         $context = $this->context([
