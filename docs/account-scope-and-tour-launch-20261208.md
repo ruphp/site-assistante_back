@@ -12,7 +12,7 @@
 - [x] Restrict continuation to an active admin-widget tour and its configured allowlisted section.
 - [x] Fix unreadable mobile admin links overridden by UIkit, including highlighted tour targets.
 - [x] Publish guarded SDK and eight backend files after verified backups.
-- [ ] Verify actual HTTPS assets and push source commits.
+- [x] Verify actual HTTPS assets and push source commits.
 
 ## Verification
 
@@ -58,6 +58,11 @@ transaction passed six redirects and continuation cards for three existing
 projects. It did not impersonate a browser login or create a session.
 Nine browser support cases also passed using the actual HTTPS SDK with response
 SHA verification, while provider APIs remained mocked.
+All six list-launched tours also passed in Firefox 390 with the actual HTTPS SDK,
+local native-rendered pages, mocked provider APIs and no real progress writes.
+The mobile contrast check asserts the actual highlighted menu text color.
+Public production HTTPS returns 200 after publication.
+Backend runtime commit: `21fb344`. SDK source commit: `b01e214`.
 
 ## Remaining CMS Audit
 
