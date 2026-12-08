@@ -11,6 +11,11 @@ use yii\console\ExitCode;
 
 class CronController extends Controller
 {
+    public function actionProcessNotificationJobs(): int
+    {
+        echo 'Notification jobs processed: '.(new \app\Modules\Support\Application\Service\NotificationJobQueue())->process()."\n";
+        return ExitCode::OK;
+    }
     public function actionProcessOwnerRegistrations(): int
     {
         $sent = \Yii::$container->get(\app\Application\User\OwnerRegistrationService::class)->processNotices();

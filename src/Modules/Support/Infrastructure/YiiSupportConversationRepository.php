@@ -59,13 +59,21 @@ final class YiiSupportConversationRepository implements SupportConversationRepos
     public function updateVisitorContact(int $publicKey, int $conversationId, string $visitorId, string $field, string $value): ?SupportConversation
     {
         $value = SupportConversation::normalizeContact($field, $value);
-        $changed = SupportConversationRecord::updateAll(['visitor_' . $field => $value], [
+        return \Yii::$app->db->transaction(function()use($publicKey,$conversationId,$visitorId,$field,$value):?SupportConversation{
+        $column='visitor_'.$field;
+        $changed = SupportConversationRecord::updateAll([$column => $value], ['and',[
             'id' => $conversationId,
             'public_key' => $publicKey,
             'visitor_id' => $visitorId,
             'status' => SupportConversation::STATUS_OPEN,
-        ]);
-        return $changed > 0 ? $this->getOpenForVisitor($publicKey, $conversationId, $visitorId) : null;
+        ],['or',[$column=>null],['<>',$column,$value]]]);
+        $conversation=$this->getOpenForVisitor($publicKey,$conversationId,$visitorId);
+        if($changed>0&&$conversation!==null){
+            $eventKey='contacts:'.$conversationId.':'.bin2hex(random_bytes(8));
+            (new \app\Modules\Support\Application\Service\NotificationJobQueue())->enqueue('contacts',$conversationId,['telegram','max'],['publicKey'=>$publicKey,'eventKey'=>$eventKey],null,$eventKey);
+        }
+        return $conversation;
+        });
     }
 
     public function markVisitorActivity(int $publicKey, int $conversationId): bool

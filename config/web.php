@@ -552,6 +552,7 @@ $url_rules = [
     'POST api/support/manager/device-token' => 'api/support-manager/device-token',
     'POST api/support/manager/device-token/delete' => 'api/support-manager/device-token-delete',
     'GET api/support/manager/sms-tasks' => 'api/support-manager/sms-tasks',
+    'POST api/support/manager/notification-receipt' => 'api/support-manager/notification-receipt',
     'POST api/support/manager/sms-task/open' => 'api/support-manager/sms-task-open',
     'POST api/sms/v1/tasks' => 'api/sms-delivery/create-task',
     'GET api/sms/v1/tasks/<requestId:[A-Za-z0-9._:-]+>' => 'api/sms-delivery/status',

@@ -1,0 +1,11 @@
+[Unit]
+Description=SiteWidget bounded notification outbox worker
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock -n /run/sitewidget-notification-jobs.lock /usr/bin/docker exec projects-sitewidget-1 /usr/bin/timeout -s TERM -k 5s 40s php /var/www/sitewidget/yii cron/process-notification-jobs
+TimeoutStartSec=50
+KillMode=control-group
+Nice=5

@@ -24,9 +24,10 @@ final class SmsDeliveryServiceTest extends YiiIntegrationTestCase
         $sender = new class implements SupportPushNotificationSenderInterface {
             public array $sent = [];
             public function isConfigured(): bool { return true; }
-            public function sendToToken(string $token, string $title, string $body, array $data = []): void
+            public function sendToToken(string $token, string $title, string $body, array $data = []): bool
             {
                 $this->sent[] = compact('token', 'title', 'body', 'data');
+                return true;
             }
         };
         $service = new SmsDeliveryService($devices, $sender, new SupportOperatorProjectAccessService());
@@ -42,8 +43,10 @@ final class SmsDeliveryServiceTest extends YiiIntegrationTestCase
         $duplicate = $service->createTask($credentials['token'], $payload, '203.0.113.10');
 
         self::assertSame($created['id'], $duplicate['id']);
-        self::assertSame(SmsDeliveryService::STATUS_NOTIFIED, $created['status']);
+        self::assertSame(SmsDeliveryService::STATUS_QUEUED, $created['status']);
         self::assertSame('+79991234567', $created['phone']);
+        self::assertCount(0, $sender->sent);
+        self::assertTrue($service->deliverQueued((int)$created['id'],'fcm'));
         self::assertCount(1, $sender->sent);
         self::assertCount(1, $service->pendingTasks([2]));
 
@@ -63,7 +66,7 @@ final class SmsDeliveryServiceTest extends YiiIntegrationTestCase
         };
         $sender = new class implements SupportPushNotificationSenderInterface {
             public function isConfigured(): bool { return false; }
-            public function sendToToken(string $token, string $title, string $body, array $data = []): void {}
+            public function sendToToken(string $token, string $title, string $body, array $data = []): bool { return false; }
         };
         $service = new SmsDeliveryService($devices, $sender, new SupportOperatorProjectAccessService());
         $credentials = $service->rotateToken(2);

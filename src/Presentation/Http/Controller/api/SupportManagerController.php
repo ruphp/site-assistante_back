@@ -62,10 +62,12 @@ class SupportManagerController extends Controller
             $response = $this->operatorSupport
                 ->listConversationsForPublicKeys($this->projectPublicKeysFor($user), $status)
                 ->toArray();
+            $deliveries=(new \app\Modules\Support\Application\Service\NotificationDeliveryTracker())->latestForEntities((int)$user->id,'support.message',array_column($response['conversations']??[],'id'));
 
             return [
                 'conversations' => array_map(
                     static fn(array $conversation): array => [
+                        'deliveryId' => $deliveries[(string)$conversation['id']] ?? null,
                         'id' => $conversation['id'],
                         'visitorId' => $conversation['visitor_id'],
                         'visitorName' => $conversation['visitor_name'],
@@ -223,10 +225,34 @@ class SupportManagerController extends Controller
                 return $this->errorResponse(401, 'Токен недействителен');
             }
 
-            return ['tasks' => $this->smsDelivery->pendingTasks($this->projectPublicKeysFor($user), (int)$user->id)];
+            $tasks=$this->smsDelivery->pendingTasks($this->projectPublicKeysFor($user), (int)$user->id);
+            $deliveries=(new \app\Modules\Support\Application\Service\NotificationDeliveryTracker())->latestForEntities((int)$user->id,'sms.delivery',array_column($tasks,'id'));
+            foreach($tasks as &$task)$task['deliveryId']=$deliveries[(string)$task['id']]??null;unset($task);
+            return ['tasks' => $tasks];
         } catch (\Throwable $exception) {
             Yii::error($exception, 'sms-delivery-manager');
             return $this->errorResponse(500, 'Не удалось загрузить SMS-задания');
+        }
+    }
+
+    public function actionNotificationReceipt(): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $user = Yii::$app->user->identity;
+        if (!$user instanceof UserIdentity) return $this->errorResponse(401, 'Токен недействителен');
+        $data = $this->requestData();
+        try {
+            $accepted = (new \app\Modules\Support\Application\Service\NotificationDeliveryTracker())->receipt(
+                (int)$user->id, (string)($data['deliveryId'] ?? ''), (string)($data['stage'] ?? ''),
+                isset($data['error']) ? (string)$data['error'] : null,
+                (string)($data['source'] ?? 'push'),
+            );
+            return $accepted ? ['success'=>true] : $this->errorResponse(404, 'Уведомление не найдено');
+        } catch (\InvalidArgumentException) {
+            return $this->errorResponse(400, 'Некорректное подтверждение уведомления');
+        } catch (\Throwable $e) {
+            Yii::warning(['event'=>'receipt_failed','exception'=>$e::class], 'support-push');
+            return $this->errorResponse(503, 'Не удалось сохранить подтверждение');
         }
     }
 

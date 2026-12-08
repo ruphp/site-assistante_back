@@ -118,50 +118,54 @@ final class SmsDeliveryService
         $task->request_ip_hash = $remoteAddress === '' ? null : hash('sha256', $publicKey . ':' . $remoteAddress);
         $task->created_at = date('Y-m-d H:i:s');
         $task->updated_at = date('Y-m-d H:i:s');
-        $task->save(false);
-        $this->event((int)$task->id, self::STATUS_QUEUED);
-
-        $tokens = $this->pushDevices->activeTokensForUsers(
-            $this->projectAccess->operatorIdsForProject($publicKey),
-        );
-        $projectName = $this->projectName($publicKey);
-        $configured = $this->pushSender->isConfigured();
-        $accepted = 0;
-        if ($configured) {
-            foreach ($tokens as $deviceToken) {
-                try {
-                    $accepted += (int)$this->pushSender->sendToToken(
-                        $deviceToken,
-                        'Нужно отправить SMS-код',
-                        $projectName . ': ' . $phone,
-                        [
-                            'type' => 'sms.delivery',
-                            'sms_task_id' => (string)$task->id,
-                            'title' => 'Нужно отправить SMS-код',
-                            'body' => $projectName . ': ' . $phone,
-                        ],
-                    );
-                } catch (\Throwable $e) {
-                    Yii::warning(['task_id' => (int)$task->id, 'error' => $e::class], 'sms-delivery-push');
-                }
-            }
-        }
-
-        $delivery = ['devices' => count($tokens), 'configured' => $configured, 'accepted' => $accepted];
-        if ($accepted > 0) {
-            if (SmsDeliveryTaskRecord::updateAll(
-                ['status' => self::STATUS_NOTIFIED, 'updated_at' => date('Y-m-d H:i:s')],
-                ['id' => $task->id, 'status' => self::STATUS_QUEUED],
-            ) === 1) {
-                $this->event((int)$task->id, self::STATUS_NOTIFIED, $delivery);
-            }
-        } else {
-            $this->event((int)$task->id, 'push_not_accepted', $delivery);
-        }
-        $task->refresh();
-
-        $this->sendCallback($project, $task);
+        Yii::$app->db->transaction(function () use ($task): void {
+            $task->save(false);
+            $this->event((int)$task->id, self::STATUS_QUEUED);
+            (new \app\Modules\Support\Application\Service\NotificationJobQueue())->enqueue('sms',(int)$task->id,['fcm','telegram','max'],[],(string)$task->expires_at);
+            $this->queueCallback($task);
+        });
         return $this->taskData($task);
+    }
+
+    public function deliverQueued(int $taskId,string $channel,array $payload=[]): ?bool
+    {
+        $task=SmsDeliveryTaskRecord::findOne($taskId);
+        if(!$task)return null;
+        if($channel==='callback'){
+            $project=SmsDeliveryProjectRecord::findOne(['public_key'=>(int)$task->public_key]);
+            if(!$project||trim((string)$project->callback_url)==='')return null;
+            if(isset($payload['status']))$task->status=$payload['status'];
+            return $this->sendCallback($project,$task);
+        }
+        if(strtotime((string)$task->expires_at)<=time()||!in_array($task->status,[self::STATUS_QUEUED,self::STATUS_NOTIFIED],true))return null;
+        $name=$this->projectName((int)$task->public_key);
+        if(in_array($channel,['telegram','max'],true)){
+            $bot=$channel==='telegram'?\app\Modules\Support\Application\Bot\TelegramManagerBotService::class:\app\Modules\Support\Application\Bot\MaxManagerBotService::class;
+            return Yii::$container->get($bot)->notifySmsTask((int)$task->public_key,$taskId,$name,$task->recipient_user_id===null?null:(int)$task->recipient_user_id);
+        }
+        if($channel!=='fcm')throw new \InvalidArgumentException('Unknown SMS notification channel');
+        $ids=$task->recipient_user_id===null?$this->projectAccess->operatorIdsForProject((int)$task->public_key):[(int)$task->recipient_user_id];
+        $tokens=$this->pushDevices->activeTokensForUsers($ids);
+        if(!$this->pushSender->isConfigured()||$tokens===[])return null;
+        $accepted=0;
+        foreach($tokens as $token){
+            try{$accepted+=(int)$this->pushSender->sendToToken($token,'Нужно отправить SMS-код',$name.': откройте SMS-задание в приложении.',[
+                'type'=>'sms.delivery','sms_task_id'=>(string)$taskId,'notification_event'=>'sms:'.$taskId,
+                'expires_at'=>(string)$task->expires_at,
+            ]);}catch(\Throwable $e){Yii::warning(['task_id'=>$taskId,'exception'=>$e::class],'sms-delivery-push');}
+        }
+        if($accepted>0&&SmsDeliveryTaskRecord::updateAll(['status'=>self::STATUS_NOTIFIED,'updated_at'=>date('Y-m-d H:i:s')],['id'=>$taskId,'status'=>self::STATUS_QUEUED])===1){
+            $this->event($taskId,self::STATUS_NOTIFIED,['devices'=>count($tokens),'configured'=>true,'accepted'=>$accepted]);
+            $task->status=self::STATUS_NOTIFIED;
+            $this->queueCallback($task);
+        }
+        return $accepted===count($tokens);
+    }
+
+    private function queueCallback(SmsDeliveryTaskRecord $task): void
+    {
+        if($task->recipient_user_id!==null)return;
+        (new \app\Modules\Support\Application\Service\NotificationJobQueue())->enqueue('callback',(int)$task->id,['callback'],['status'=>(string)$task->status],null,'callback:'.$task->id.':'.$task->status);
     }
 
     public function taskStatus(string $token, string $requestId): array
@@ -236,7 +240,7 @@ final class SmsDeliveryService
 
             $project = SmsDeliveryProjectRecord::findOne(['public_key' => (int)$task->public_key]);
             if ($task->recipient_user_id === null && $project instanceof SmsDeliveryProjectRecord) {
-                $this->sendCallback($project, $task);
+                $this->queueCallback($task);
             }
         }
 
@@ -268,41 +272,13 @@ final class SmsDeliveryService
         if (!$task->save(false)) {
             throw new \RuntimeException('Could not queue registration code');
         }
+        (new \app\Modules\Support\Application\Service\NotificationJobQueue())->enqueue('sms',(int)$task->id,['fcm','telegram','max'],[],(string)$task->expires_at);
         return $task;
     }
 
     public function processRegistrationPushes(): int
     {
-        $recipient = (int)($_ENV['SIGNUP_SMS_RECIPIENT_USER_ID'] ?? 0);
-        if ($recipient <= 0 || !$this->pushSender->isConfigured()) {
-            return 0;
-        }
-        $tokens = $this->pushDevices->activeTokensForUsers([$recipient]);
-        if ($tokens === []) {
-            return 0;
-        }
-        $scope = ['recipient_user_id' => $recipient, 'status' => self::STATUS_QUEUED];
-        $tasks = SmsDeliveryTaskRecord::find()->where($scope)
-            ->andWhere(['>', 'expires_at', date('Y-m-d H:i:s')])->orderBy('id')->limit(3)->all();
-        $title = 'Нужно отправить SMS-код';
-        $body = 'Подтверждение номера нового владельца SiteWidget';
-        $notified = 0;
-        foreach ($tasks as $task) {
-            if (SmsDeliveryTaskRecord::updateAll(['status' => self::STATUS_NOTIFIED], $scope + ['id' => $task->id]) !== 1) {
-                continue;
-            }
-            foreach ($tokens as $token) {
-                try {
-                    $this->pushSender->sendToToken($token, $title, $body, [
-                        'type' => 'sms.delivery', 'sms_task_id' => (string)$task->id, 'title' => $title, 'body' => $body,
-                    ]);
-                } catch (\Throwable) {
-                    Yii::warning('Registration SMS push failed for task ' . (int)$task->id, __METHOD__);
-                }
-            }
-            $notified++;
-        }
-        return $notified;
+        return 0;
     }
 
     private function taskScope(array $publicKeys, ?int $userId): array
@@ -388,7 +364,7 @@ final class SmsDeliveryService
             $this->event((int)$task->id, self::STATUS_EXPIRED);
             $project = SmsDeliveryProjectRecord::findOne(['public_key' => (int)$task->public_key]);
             if ($task->recipient_user_id === null && $project instanceof SmsDeliveryProjectRecord) {
-                $this->sendCallback($project, $task);
+                $this->queueCallback($task);
             }
         }
 
@@ -450,11 +426,11 @@ final class SmsDeliveryService
         return filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false;
     }
 
-    private function sendCallback(SmsDeliveryProjectRecord $project, SmsDeliveryTaskRecord $task): void
+    private function sendCallback(SmsDeliveryProjectRecord $project, SmsDeliveryTaskRecord $task): bool
     {
         $url = trim((string)$project->callback_url);
         if ($url === '') {
-            return;
+            return true;
         }
         $payload = json_encode([
             'requestId' => (string)$task->request_id,
@@ -462,12 +438,14 @@ final class SmsDeliveryService
             'occurredAt' => date(DATE_ATOM),
         ], JSON_UNESCAPED_SLASHES);
         try {
-            (new Client())->createRequest()->setMethod('POST')->setUrl($url)->addHeaders([
+            $response=(new Client())->createRequest()->setMethod('POST')->setUrl($url)->addHeaders([
                 'Content-Type' => 'application/json',
                 'X-SiteWidget-Signature' => hash_hmac('sha256', $payload, (string)$project->callback_secret),
             ])->setContent($payload)->setOptions(['timeout' => 3])->send();
+            return $response->isOk;
         } catch (\Throwable $exception) {
             Yii::warning($exception->getMessage(), 'sms-delivery-callback');
+            return false;
         }
     }
 }

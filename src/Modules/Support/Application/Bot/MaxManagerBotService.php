@@ -74,36 +74,41 @@ final class MaxManagerBotService
         Yii::$app->db->createCommand()->delete(self::LINKS, ['user_id' => $userId])->execute();
     }
 
-    public function notifyVisitorMessage(SupportConversation $conversation, SupportMessage $message): void
+    public function notifyVisitorMessage(SupportConversation $conversation, SupportMessage $message, bool $includeContacts=true): ?bool
     {
-        if (!self::enabled() || $conversation->id === null) {
-            return;
-        }
+        $url=preg_split('/[?#]/',(string)$conversation->pageUrl,2)[0];
+        $text="Новое обращение в SiteWidget\nПроект: ".($conversation->projectName?:$conversation->publicKey)."\nДиалог: ".$conversation->id;
+        if($includeContacts)$text.="\n".\app\Modules\Support\Domain\VisitorContactSummary::text($conversation);
+        if($url!=='')$text.="\nСтраница: ".mb_substr($url,0,500);
+        $text.="\n\n".mb_substr($message->body,0,2000);
+        return $this->sendProjectNotice($conversation->publicKey,$text,(int)$conversation->id,'message:'.$message->id);
+    }
 
-        $project = SupportProjectRecord::findOne(['public_key' => $conversation->publicKey, 'enabled' => 1]);
-        if ($project === null) {
-            return;
-        }
-        $owner = (int)$project->owner_public_key;
-        $links = (new Query())->from(self::LINKS)
-            ->where(['user_id' => $this->projectAccess->operatorIdsForProject($conversation->publicKey)])
-            ->andWhere(['not', ['max_user_id' => null]])->all();
-        if ($links === []) {
-            return;
-        }
+    public function notifySmsTask(int $publicKey,int $taskId,string $projectName,?int $recipientId=null): ?bool
+    {
+        return $this->sendProjectNotice($publicKey,"Новая SMS-задача для ".$projectName.".\nОткройте приложение SiteWidget, чтобы отправить код. Если задания нет, проверьте срок действия или запросите новый код на сайте.",null,'sms:'.$taskId,$recipientId);
+    }
 
-        $url = preg_split('/[?#]/', (string)$conversation->pageUrl, 2)[0];
-        $text = "Новое обращение в SiteWidget\nПроект: " . mb_substr((string)$project->name, 0, 160);
-        if ($url !== '') {
-            $text .= "\nСтраница: " . mb_substr($url, 0, 500);
+    public function notifyContactUpdate(SupportConversation $conversation,string $eventKey): ?bool
+    {
+        return $this->sendProjectNotice($conversation->publicKey,"Пользователь обновил контактную информацию\nПроект: ".($conversation->projectName?:$conversation->publicKey)."\nДиалог: ".$conversation->id."\n".\app\Modules\Support\Domain\VisitorContactSummary::text($conversation),(int)$conversation->id,$eventKey);
+    }
+
+    private function sendProjectNotice(int $publicKey,string $text,?int $conversationId,string $eventKey,?int $recipientId=null): ?bool
+    {
+        if(!self::enabled())return null;
+        $project=SupportProjectRecord::findOne(['public_key'=>$publicKey,'enabled'=>1]);if(!$project)return null;
+        $links=(new Query())->from(self::LINKS)->where(['user_id'=>$this->projectAccess->operatorIdsForProject($publicKey)])->andWhere(['not',['max_user_id'=>null]])->all();
+        $tracker=new \app\Modules\Support\Application\Service\NotificationDeliveryTracker();$attempted=0;$accepted=true;
+        foreach($links as $link){
+            $userId=(int)$link['user_id'];if($recipientId!==null&&$recipientId!==$userId)continue;
+            $manager=$this->manager($userId);if($manager===null||(int)$manager->public_key!==(int)$project->owner_public_key)continue;
+            $attempted++;if($tracker->acceptedForEvent('max',$userId,$eventKey))continue;
+            $id=$tracker->start('max',$userId,$conversationId===null?'sms.delivery':'support.message',$conversationId===null?substr($eventKey,4):(string)$conversationId,null,$eventKey);
+            try{$ok=$this->api->send((int)$link['max_user_id'],$text,$conversationId);}catch(\Throwable){$ok=false;}
+            $tracker->providerResult($id,$ok);$accepted=$accepted&&$ok;
         }
-        $text .= "\n\n" . mb_substr($message->body, 0, 2000);
-        foreach ($links as $link) {
-            $manager = $this->manager((int)$link['user_id']);
-            if ($manager !== null && (int)$manager->public_key === $owner) {
-                $this->api->send((int)$link['max_user_id'], $text, $conversation->id);
-            }
-        }
+        return $attempted?$accepted:null;
     }
 
     public function handleUpdate(array $update): void

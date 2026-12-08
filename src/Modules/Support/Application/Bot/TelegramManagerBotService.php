@@ -82,25 +82,35 @@ final class TelegramManagerBotService
         }
     }
 
-    public function notifyVisitorMessage(SupportConversation $conversation, SupportMessage $message): void
+    public function notifyVisitorMessage(SupportConversation $conversation, SupportMessage $message, bool $includeContacts=true): ?bool
     {
-        if (!self::enabled()) {
-            return;
-        }
+        return $this->sendProjectNotice($conversation->publicKey,$this->notificationText($conversation,$message,$includeContacts),(int)$conversation->id,'message:'.$message->id);
+    }
 
-        $links = $this->activeLinksForClient($conversation->publicKey);
-        if ($links === []) {
-            return;
-        }
+    public function notifySmsTask(int $publicKey,int $taskId,string $projectName,?int $recipientId=null): ?bool
+    {
+        return $this->sendProjectNotice($publicKey,"Новая SMS-задача для ".$projectName.".\nОткройте приложение SiteWidget, чтобы отправить код. Если задания нет, проверьте срок действия или запросите новый код на сайте.",null,'sms:'.$taskId,$recipientId);
+    }
 
-        $text = $this->notificationText($conversation, $message);
-        foreach ($links as $link) {
-            $this->sendMessage(
-                (string)$link->chat_id,
-                $text,
-                $this->conversationKeyboard((int)$conversation->id),
-            );
+    public function notifyContactUpdate(SupportConversation $conversation,string $eventKey): ?bool
+    {
+        return $this->sendProjectNotice($conversation->publicKey,"Пользователь обновил контактную информацию\nПроект: ".($conversation->projectName?:$conversation->publicKey)."\nДиалог: ".$conversation->id."\n".\app\Modules\Support\Domain\VisitorContactSummary::text($conversation),(int)$conversation->id,$eventKey);
+    }
+
+    private function sendProjectNotice(int $publicKey,string $text,?int $conversationId,string $eventKey,?int $recipientId=null): ?bool
+    {
+        if(!self::enabled())return null;
+        $tracker=new \app\Modules\Support\Application\Service\NotificationDeliveryTracker();$attempted=0;$accepted=true;
+        foreach($this->activeLinksForClient($publicKey) as $link){
+            $userId=(int)$link->user_id;if($recipientId!==null&&$recipientId!==$userId)continue;
+            $attempted++;
+            if($tracker->acceptedForEvent('telegram',$userId,$eventKey))continue;
+            $id=$tracker->start('telegram',$userId,$conversationId===null?'sms.delivery':'support.message',$conversationId===null?substr($eventKey,4):(string)$conversationId,null,$eventKey);
+            try{$ok=$this->sendMessage((string)$link->chat_id,$text,$conversationId===null?[]:$this->conversationKeyboard($conversationId));}
+            catch(\Throwable){$ok=false;}
+            $tracker->providerResult($id,$ok);$accepted=$accepted&&$ok;
         }
+        return $attempted?$accepted:null;
     }
 
     private function handleMessage(array $message): void
@@ -339,7 +349,7 @@ final class TelegramManagerBotService
         return SupportTelegramManagerLinkRecord::findOne(['chat_id' => $chatId, 'is_active' => 1]);
     }
 
-    private function notificationText(SupportConversation $conversation, SupportMessage $message): string
+    private function notificationText(SupportConversation $conversation, SupportMessage $message, bool $includeContacts=true): string
     {
         $visitor = trim((string)($conversation->visitorName ?? ''))
             ?: trim((string)($conversation->visitorEmail ?? ''))
@@ -352,13 +362,10 @@ final class TelegramManagerBotService
             'Посетитель: ' . $visitor,
         ];
 
-        $phone = SupportPhoneNumber::normalize((string)($conversation->visitorPhone ?? ''));
-        if ($phone !== null) {
-            $lines[] = 'Телефон: ' . $phone;
-        }
+        if ($includeContacts) $lines[] = \app\Modules\Support\Domain\VisitorContactSummary::text($conversation);
 
         if ($conversation->pageUrl !== null && trim($conversation->pageUrl) !== '') {
-            $lines[] = 'Страница: ' . $conversation->pageUrl;
+            $lines[] = 'Страница: ' . preg_split('/[?#]/', $conversation->pageUrl, 2)[0];
         }
 
         $lines[] = '';
@@ -466,7 +473,7 @@ final class TelegramManagerBotService
             $data['reply_markup'] = $replyMarkup;
         }
 
-        return (new TelegramBotApi())->call('sendMessage', $data) !== null;
+        return Yii::$container->get(TelegramBotApi::class)->call('sendMessage', $data) !== null;
     }
 
     private function answerCallback(string $callbackId, string $text): void

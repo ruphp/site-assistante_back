@@ -35,6 +35,9 @@ final class FirebaseHttpV1PushNotificationSender implements SupportPushNotificat
         if (!$this->isConfigured()) {
             return false;
         }
+        try {
+            if((new \app\Modules\Support\Application\Service\NotificationDeliveryTracker())->pushAlreadyAccepted($token,$data))return true;
+        }catch(\Throwable $e){Yii::warning(['event'=>'delivery_dedupe_failed','exception'=>$e::class],'support-push');}
 
         $projectId = $this->env('FIREBASE_PROJECT_ID');
         $clientEmail = $this->env('FIREBASE_CLIENT_EMAIL');
@@ -58,6 +61,15 @@ final class FirebaseHttpV1PushNotificationSender implements SupportPushNotificat
             ],
         ];
 
+        $tracker = new \app\Modules\Support\Application\Service\NotificationDeliveryTracker();
+        $deliveryId = null;
+        try {
+            $deliveryId = $tracker->startPush($token, $data);
+            if ($deliveryId !== null) $payload['message']['data']['delivery_id'] = $deliveryId;
+        } catch (\Throwable $e) {
+            Yii::warning(['event'=>'delivery_tracking_failed','exception'=>$e::class], 'support-push');
+        }
+
         try {
             $response = (new Client())->createRequest()
                 ->setMethod('POST')
@@ -78,8 +90,15 @@ final class FirebaseHttpV1PushNotificationSender implements SupportPushNotificat
                     'token_tail' => substr($token, -12),
                 ], 'support-push');
             }
+            if ($deliveryId !== null) {
+                try { $tracker->providerResult($deliveryId, $response->isOk, (int)$response->statusCode); }
+                catch (\Throwable $e) { Yii::warning(['event'=>'delivery_result_failed','exception'=>$e::class], 'support-push'); }
+            }
             return $response->isOk;
         } catch (\Throwable $e) {
+            if ($deliveryId !== null) {
+                try { $tracker->providerResult($deliveryId, false); } catch (\Throwable) {}
+            }
             Yii::warning($e->getMessage(), 'support-push');
             return false;
         }

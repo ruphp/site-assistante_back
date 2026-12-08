@@ -11,6 +11,11 @@ use Yii;
 
 final class YiiSupportMessageRepository implements SupportMessageRepositoryInterface
 {
+    public function getForClient(int $publicKey,int $messageId): ?SupportMessage
+    {
+        $record=SupportMessageRecord::findOne(['id'=>$messageId,'public_key'=>$publicKey]);
+        return $record?$this->map($record):null;
+    }
     public function addVisitorMessage(int $publicKey, int $conversationId, string $visitorId, string $body): SupportMessage
     {
         $record = new SupportMessageRecord();

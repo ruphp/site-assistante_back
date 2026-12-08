@@ -31,40 +31,37 @@ final class YiiSupportManagerNotifier implements SupportManagerNotifierInterface
 
     public function notifyVisitorMessage(SupportConversation $conversation, SupportMessage $message): void
     {
-        $notify = function () use ($conversation, $message): void {
-            $settings = $this->settings->getForClient($conversation->publicKey);
-            $text = $this->body($conversation, $message);
-
-            // Push is the time-sensitive channel. Email and Telegram may involve
-            // slower external connections and must not delay it.
-            $this->notifyPush($conversation, $message);
-            $this->telegramManagerBot->notifyVisitorMessage($conversation, $message);
-
-            if ($settings->notifyEmail) {
-                $this->notifyEmail($conversation, $text);
-            }
-
-            try {
-                $this->maxManagerBot->notifyVisitorMessage($conversation, $message);
-            } catch (\Throwable $e) {
-                Yii::warning(['event' => 'notification_failed', 'dialog_id' => $conversation->id, 'exception' => $e::class], 'max-manager-bot');
-            }
-        };
-
-        if (Yii::$app instanceof Application && Yii::$app->has('response')) {
-            $response = Yii::$app->getResponse();
-            if ($response instanceof Response) {
-                $response->on(Response::EVENT_AFTER_SEND, static function () use ($notify): void {
-                    $notify();
-                });
-                return;
-            }
-        }
-
-        $notify();
+        if($message->id===null||$conversation->id===null)throw new \InvalidArgumentException('Cannot queue an unpersisted message');
+        $first=!\app\Modules\Support\Infrastructure\YiiActiveRecord\SupportMessageRecord::find()->where(['conversation_id'=>$conversation->id,'public_key'=>$conversation->publicKey,'sender_type'=>'visitor'])->andWhere(['<','id',$message->id])->exists();
+        (new \app\Modules\Support\Application\Service\NotificationJobQueue())->enqueue('message',$message->id,['fcm','telegram','max','email'],['publicKey'=>$conversation->publicKey,'conversationId'=>$conversation->id,'includeContacts'=>$first]);
     }
 
-    private function notifyEmail(SupportConversation $conversation, string $text): void
+    public function deliverQueued(int $messageId,string $channel,array $payload): ?bool
+    {
+        $conversation=(new YiiSupportConversationRepository())->getForClient((int)$payload['publicKey'],(int)$payload['conversationId']);
+        $message=(new YiiSupportMessageRepository())->getForClient((int)$payload['publicKey'],$messageId);
+        if(!$conversation||!$message||$message->conversationId!==$conversation->id)return null;
+        return match($channel){
+            'fcm'=>$this->notifyPush($conversation,$message),
+            'telegram'=>$this->telegramManagerBot->notifyVisitorMessage($conversation,$message,(bool)($payload['includeContacts']??true)),
+            'max'=>$this->maxManagerBot->notifyVisitorMessage($conversation,$message,(bool)($payload['includeContacts']??true)),
+            'email'=>$this->settings->getForClient($conversation->publicKey)->notifyEmail?$this->notifyEmail($conversation,$this->body($conversation,$message)):null,
+            default=>throw new \InvalidArgumentException('Unknown notification channel'),
+        };
+    }
+
+    public function deliverContacts(int $conversationId,string $channel,array $payload): ?bool
+    {
+        $conversation=(new YiiSupportConversationRepository())->getForClient((int)$payload['publicKey'],$conversationId);
+        if(!$conversation)return null;
+        return match($channel){
+            'telegram'=>$this->telegramManagerBot->notifyContactUpdate($conversation,$payload['eventKey']),
+            'max'=>$this->maxManagerBot->notifyContactUpdate($conversation,$payload['eventKey']),
+            default=>null,
+        };
+    }
+
+    private function notifyEmail(SupportConversation $conversation, string $text): ?bool
     {
         $settings = $this->settings->getForClient($conversation->publicKey);
         $emails = $this->parseEmails($settings->notificationEmails);
@@ -73,14 +70,14 @@ final class YiiSupportManagerNotifier implements SupportManagerNotifierInterface
         }
 
         if ($emails === []) {
-            return;
+            return null;
         }
 
         $previousTimeout = ini_get('default_socket_timeout');
         ini_set('default_socket_timeout', '5');
 
         try {
-            Yii::$app->mailer
+            return Yii::$app->mailer
                 ->compose()
                 ->setTo($emails)
                 ->setFrom(Yii::$app->params['adminEmail'] ?? 'admin@sitewidget.ru')
@@ -88,6 +85,7 @@ final class YiiSupportManagerNotifier implements SupportManagerNotifierInterface
                 ->setTextBody($text)
                 ->send();
         } catch (\Throwable) {
+            return false;
         } finally {
             if ($previousTimeout !== false) {
                 ini_set('default_socket_timeout', (string)$previousTimeout);
@@ -163,13 +161,13 @@ final class YiiSupportManagerNotifier implements SupportManagerNotifierInterface
         return implode("\n", $lines);
     }
 
-    private function notifyPush(SupportConversation $conversation, SupportMessage $message): void
+    private function notifyPush(SupportConversation $conversation, SupportMessage $message): ?bool
     {
         $tokens = $this->pushDevices->activeTokensForUsers(
             $this->projectAccess->operatorIdsForProject($conversation->publicKey),
         );
         if ($tokens === []) {
-            return;
+            return null;
         }
 
         $title = 'SiteWidget';
@@ -183,8 +181,10 @@ final class YiiSupportManagerNotifier implements SupportManagerNotifierInterface
 
         $body = $visitor !== '' ? $visitor . ': ' . $snippet : $snippet;
 
+        $accepted=true;
         foreach ($tokens as $token) {
-            $this->pushSender->sendToToken($token, $title, $body, [
+            try{$ok=$this->pushSender->sendToToken($token, $title, $body, [
+                'notification_event'=>'message:'.$message->id,
                 'conversation_id' => (string)$conversation->id,
                 'public_key' => (string)$conversation->publicKey,
                 'visitor_id' => (string)$conversation->visitorId,
@@ -192,8 +192,10 @@ final class YiiSupportManagerNotifier implements SupportManagerNotifierInterface
                 'visitor_email' => (string)($conversation->visitorEmail ?? ''),
                 'last_message_at' => (string)($conversation->lastMessageAt ?? $message->createdAt),
                 'sender_type' => (string)$message->senderType,
-            ]);
+            ]);}catch(\Throwable){$ok=false;}
+            $accepted=$accepted&&$ok;
         }
+        return $accepted;
     }
 
     private function pushConversationLabel(SupportConversation $conversation): string
