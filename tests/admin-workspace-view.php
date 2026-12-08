@@ -91,7 +91,7 @@ foreach ($fixtures as $name => $html) {
     $sidebarCount = $xpath->query('//aside[contains(@class,"sw-admin-sidebar")]')->length;
     if ($sidebarCount !== ($name === 'public' ? 0 : 1)) throw new RuntimeException('Workspace scope mismatch: ' . $name);
     if (str_starts_with($name, 'operator') && (str_contains($html, 'Быстрые обращения') || str_contains($html, 'Услуги и оплата') || str_contains($html, 'Создать проект') || str_contains($html, 'second.example.test'))) throw new RuntimeException('Owner menu leaked to operator');
-    if ($name !== 'public' && !str_contains($html, 'admin.css?v=20261208-compact-forms')) throw new RuntimeException('Missing workspace asset');
+    if ($name !== 'public' && !str_contains($html, 'admin.css?v=20261208-tour-menu')) throw new RuntimeException('Missing workspace asset');
     if ($name !== 'public' && str_contains($html, 'sw-header__account-projects')) throw new RuntimeException('Projects still duplicated in account dropdown');
     if ($name === 'public' && str_contains($html, 'admin.css')) throw new RuntimeException('Admin asset leaked to public layout');
 }

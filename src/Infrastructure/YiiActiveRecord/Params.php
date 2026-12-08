@@ -117,7 +117,6 @@ class Params extends ActiveRecord
         customUrl: '" .$domaincustom. "',
         supportWsUrl: '" .$domainWs. "',
         publicKey: " . $user . ",
-        supportContext: null,
         _user: {
             id: null,
             role: null,

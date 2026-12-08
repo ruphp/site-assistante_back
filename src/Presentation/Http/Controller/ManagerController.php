@@ -52,7 +52,13 @@ class ManagerController extends SmartiusController
             if (!$request->isGet && !$request->isHead) {
                 throw new BadRequestHttpException('Откройте проект в разделе «Мои проекты» и повторите действие.');
             }
-            $this->redirect('/manager');
+            $launch = $this->adminOnboardingLaunch('/' . ltrim($request->pathInfo, '/'));
+            $this->redirect($launch === null ? '/manager' : [
+                '/manager',
+                'sitewidget_onboarding' => $launch['id'],
+                'sitewidget_step' => $launch['step'],
+                'onboardingPath' => $launch['path'],
+            ]);
             return false;
         }
 
@@ -87,5 +93,21 @@ class ManagerController extends SmartiusController
             ]
         ];
 
+    }
+
+    protected function adminOnboardingLaunch(mixed $path): ?array
+    {
+        $paths = ['/manager/instructions', '/manager/onboarding', '/manager/onboarding/hints',
+            '/manager/support/entry-points', '/manager/surveys', '/manager/params'];
+        if (!is_string($path) || !in_array($path, $paths, true)) return null;
+        $id = filter_var(Yii::$app->request->get('sitewidget_onboarding'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $step = filter_var(Yii::$app->request->get('sitewidget_step', 0), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 999]]);
+        if ($id === false || $step === false) return null;
+        $row = (new \yii\db\Query())->select(['t.id', 't.title'])
+            ->from(['s' => 'sw_onboarding_sections'])
+            ->innerJoin(['t' => 'sw_onboardings'], 't.id=s.onboarding_id')
+            ->where(['t.id' => $id, 't.public_key' => (int)($_ENV['PK_WIDGET'] ?? 0),
+                't.is_active' => true, 's.is_active' => true, 's.url' => $path])->one();
+        return $row ? ['id' => (int)$row['id'], 'step' => $step, 'path' => $path, 'title' => (string)$row['title']] : null;
     }
 }

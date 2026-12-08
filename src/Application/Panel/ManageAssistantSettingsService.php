@@ -120,7 +120,6 @@ final class ManageAssistantSettingsService
         customUrl: '" . $domainCustom . "',
         supportWsUrl: '" . $domainWs . "',
         publicKey: " . $publicKey . ",
-        supportContext: null,
         _user: {
             id: null,
             role: null,

@@ -42,7 +42,7 @@ $isAdminSurface = preg_match('~^(?:manager|admin)(?:/|$)~', $requestPath) === 1
         || in_array($route, ['service/index', 'service/terms', 'service/details'], true)
     ));
 if ($isAdminSurface) {
-    $this->registerCssFile('/css/admin.css?v=20261208-compact-forms', ['depends' => [AppAsset::class]]);
+    $this->registerCssFile('/css/admin.css?v=20261208-tour-menu', ['depends' => [AppAsset::class]]);
     $this->registerJsFile('/js/admin-tour-navigation.js?v=20261208-projects', ['depends' => [AppAsset::class]]);
 }
 $isAuthPage = in_array($route, ['site/login', 'site/join', 'site/send-email', 'site/auth'], true);

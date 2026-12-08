@@ -51,8 +51,9 @@ class PanelController extends ManagerController
             ? $this->projects->projectsForOwner($ownerPublicKey)
             : $this->projects->projectsForUser($ownerPublicKey, (int)$identity->getId());
         $this->getView()->params['projectMenuProjects'] = $projects;
+        $tourLaunch = $isOwner ? $this->adminOnboardingLaunch(Yii::$app->request->get('onboardingPath')) : null;
 
-        return $this->render('index', compact('projects', 'isOwner'));
+        return $this->render('index', compact('projects', 'isOwner', 'tourLaunch'));
     }
 
     public function actionProfile(): Response|string

@@ -142,6 +142,9 @@
 .sw-admin #offcanvas .uk-offcanvas-close { color: #475467; }
 .sw-admin #offcanvas .uk-nav a { color: #475467; border-radius: 4px; padding: 8px; }
 .sw-admin #offcanvas .uk-nav a[aria-current="true"] { background: #ebe5f7; color: #4a2d8a; }
+.sw-admin #offcanvas .sw-admin-navigation a { color: #475467; }
+.sw-admin #offcanvas .sw-admin-navigation a:hover { color: #242a35; }
+.sw-admin #offcanvas .sw-admin-navigation a[aria-current="page"] { color: #4a2d8a; }
 .sw-admin #offcanvas .uk-nav-sub { padding-left: 18px; }
 .sw-admin a:focus-visible,
 .sw-admin button:focus-visible { outline: 2px solid #7c3aed; outline-offset: 3px; }

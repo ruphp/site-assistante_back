@@ -7,10 +7,14 @@ use yii\helpers\Html;
 /** @var bool $isOwner */
 
 $this->title = 'Мои проекты';
+$tourLaunch = $tourLaunch ?? null;
 ?>
 
 <div class="uk-container uk-margin">
     <h1 class="uk-h3">Мои проекты</h1>
+    <?php if ($tourLaunch !== null): ?>
+        <p role="status">Выберите проект, чтобы продолжить тур «<?= Html::encode($tourLaunch['title']) ?>».</p>
+    <?php endif; ?>
     <?php if ($projects === []): ?>
         <p>Вам пока не назначены проекты. Обратитесь к владельцу аккаунта.</p>
     <?php endif; ?>
@@ -26,10 +30,12 @@ $this->title = 'Мои проекты';
                         <div class="uk-text-meta uk-text-break uk-margin-small-top"><?= Html::encode($project->domain) ?></div>
                     <?php endif; ?>
                     <div class="uk-margin-top">
-                        <?= Html::a('Открыть проект', [
-                            $isOwner ? '/manager/params' : '/manager/support/conversations',
+                        <?= Html::a($tourLaunch !== null ? 'Продолжить тур' : 'Открыть проект', array_merge([
+                            $tourLaunch['path'] ?? ($isOwner ? '/manager/params' : '/manager/support/conversations'),
                             'projectId' => $project->id,
-                        ], ['class' => 'uk-button uk-button-primary uk-button-small', 'aria-label' => 'Открыть проект ' . $project->name]) ?>
+                        ], $tourLaunch !== null ? [
+                            'sitewidget_onboarding' => $tourLaunch['id'], 'sitewidget_step' => $tourLaunch['step'],
+                        ] : []), ['class' => 'uk-button uk-button-primary uk-button-small', 'aria-label' => ($tourLaunch !== null ? 'Продолжить тур: ' : 'Открыть проект ') . $project->name]) ?>
                     </div>
                 </div>
             </div>
