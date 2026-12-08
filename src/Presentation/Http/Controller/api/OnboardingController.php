@@ -51,6 +51,7 @@ final class OnboardingController extends ApiController
 
         $result = [];
         foreach ($query->all() as $onboarding) {
+            if (!$this->linkNavigationAllowed($onboarding)) continue;
             if ($onboarding->interaction_mode !== 'interactive' && $onboarding->getAttribute('invitation_enabled') && Yii::$app->request->get('onboarding_invitation') !== 'invitation-v1') {
                 continue;
             }
@@ -119,6 +120,7 @@ final class OnboardingController extends ApiController
         $result = [];
 
         foreach (OnboardingRecord::find()->where(['public_key' => $publicKey, 'is_active' => true])->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC])->all() as $onboarding) {
+            if (!$this->linkNavigationAllowed($onboarding)) continue;
             if ($onboarding->interaction_mode !== 'interactive' && $onboarding->getAttribute('invitation_enabled') && Yii::$app->request->get('onboarding_invitation') !== 'invitation-v1') {
                 continue;
             }
@@ -286,6 +288,15 @@ final class OnboardingController extends ApiController
         return false;
     }
 
+    private function linkNavigationAllowed(OnboardingRecord $tour): bool
+    {
+        if (Yii::$app->request->get('onboarding_navigation') === 'target-link-v1') return true;
+        return !(new \yii\db\Query())->from(['p' => 'sw_onboarding_steps'])
+            ->innerJoin(['s' => 'sw_onboarding_sections'], 's.id=p.section_id')
+            ->where(['s.onboarding_id' => $tour->id, 's.is_active' => true, 'p.is_active' => true])
+            ->andWhere(['<>', 'p.advance_on', 'next'])->exists();
+    }
+
     private function sectionPayload(OnboardingSectionRecord $section, string $nextUrl = '', int $startStep = 0, int $stepOffset = 0, int $totalSteps = 0): array
     {
         $steps = OnboardingStepRecord::find()
@@ -328,6 +339,7 @@ final class OnboardingController extends ApiController
             'text' => trim((string)$step->text) !== '' ? (string)$step->text : ($hint instanceof OnboardingHintRecord ? (string)$hint->content : ''),
             'selector' => $this->stepSelector($step, $hint),
             'position' => (int)($step->position ?? ($hint instanceof OnboardingHintRecord ? $hint->position : 2)),
+            'advance_on' => (string)($step->advance_on ?: 'next'),
             'completion' => CompletionCondition::payload($step->completion_selector, $step->completion_attribute, $step->completion_value),
         ];
     }

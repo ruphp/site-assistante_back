@@ -79,6 +79,15 @@ $positions = [0 => 'Сверху', 1 => 'Справа', 2 => 'Снизу', 3 => 
             <?= Html::label('Текст шага', 'step-text', ['class' => 'uk-form-label']) ?>
             <?= Html::textarea('OnboardingStep[text]', (string)$editStep->text, ['id' => 'step-text', 'class' => 'uk-textarea', 'rows' => 4]) ?>
         </div>
+        <?php if ($onboarding->interaction_mode !== 'interactive'): ?>
+        <div class="uk-margin">
+            <?= Html::label('Переход к следующему разделу', 'step-advance-on', ['class' => 'uk-form-label']) ?>
+            <?= Html::dropDownList('OnboardingStep[advance_on]', $editStep->advance_on ?: 'next', [
+                'next' => 'Кнопкой «Далее»',
+                'target_link' => 'Обязательный переход по ссылке в элементе',
+            ], ['id' => 'step-advance-on', 'class' => 'uk-select']) ?>
+        </div>
+        <?php endif; ?>
         <label><?= Html::checkbox('OnboardingStep[is_active]', (bool)$editStep->is_active) ?> Включен</label>
         <fieldset class="uk-fieldset uk-margin">
             <legend class="uk-legend">Условие выполнения</legend>

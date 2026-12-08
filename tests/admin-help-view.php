@@ -5,6 +5,7 @@ Yii::$app->user->setIdentity(new WorkspaceIdentity(77));
 $view->params['projectMenuProjects']=$projects;
 foreach(['sw_onboarding_hints'=>'hints','sw_onboarding_sections'=>'sections','sw_onboarding_steps'=>'steps'] as $table=>$key){
     $columns=[];foreach(array_keys($catalog[$key][0]) as $column)$columns[$column]=$column==='id'?'pk':'text';
+    if ($table === 'sw_onboarding_steps') $columns['advance_on'] = "text DEFAULT 'next'";
     Yii::$app->db->createCommand()->createTable($table,$columns)->execute();
 }
 $hintData=$catalog['hints'][3];$hintData['id']=null;$hintData['title']='';$hintData['content']='';$hintData['selector']='';

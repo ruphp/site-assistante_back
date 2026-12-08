@@ -4,64 +4,139 @@
     "url": "/manager/instructions",
     "invitation_text": "Показать, как создавать инструкции?",
     "steps": [
-      [".sw-admin-sidebar a[href=\"/manager\"], #offcanvas.uk-open .sw-admin-mobile-navigation a[href=\"/manager\"]", "Выберите сайт в «Мои проекты»."],
-      [".sw-admin-main a[href^=\"/manager/instructions/create\"]", "Создайте статью с ответом на вопрос посетителя."],
-      [".sw-instruction-nav a[href^=\"/manager/instructions/sections\"]", "Сгруппируйте статьи по темам: например, «Подключение» и «Оплата»."],
-      [".sw-instruction-summary .sw-module-stat:nth-child(3) b", "Отзывы к статье - в её «Статистике»."]
-    ]
+      [
+        "[data-onboarding-project-choice]",
+        "Перейдите в нужный проект."
+      ],
+      [
+        ".sw-admin-main a[href^=\"/manager/instructions/create\"]",
+        "Создайте статью с ответом на вопрос посетителя."
+      ],
+      [
+        ".sw-instruction-nav a[href^=\"/manager/instructions/sections\"]",
+        "Сгруппируйте статьи по темам: например, «Подключение» и «Оплата»."
+      ],
+      [
+        ".sw-instruction-summary .sw-module-stat:nth-child(3) b",
+        "Отзывы к статье - в её «Статистике»."
+      ]
+    ],
+    "entry_url": "/manager?onboardingPath=%2Fmanager%2Finstructions"
   },
   {
     "title": "Онбординги",
     "url": "/manager/onboarding",
     "invitation_text": "Показать настройку сценариев?",
     "steps": [
-      [".sw-admin-sidebar a[href=\"/manager\"], #offcanvas.uk-open .sw-admin-mobile-navigation a[href=\"/manager\"]", "Выберите сайт в «Мои проекты»."],
-      [".sw-admin-main a[href^=\"/manager/onboarding/create\"]", "Ознакомительный тур листают кнопкой «Далее». Практический ждёт подтверждения действия от сайта."],
-      [".sw-onboarding-nav a[href^=\"/manager/onboarding/hints\"]", "Для пояснения к одному полю или кнопке создайте отдельную подсказку."],
-      [".sw-onboarding-list .sw-instruction-card:first-child a[href^=\"/manager/onboarding/sections\"], .sw-admin-main:not(:has(.sw-onboarding-list .sw-instruction-card)) a[href^=\"/manager/onboarding/create\"]", "В «Разделах» сценария добавьте страницы сайта, затем шаги для каждой страницы."]
-    ]
+      [
+        "[data-onboarding-project-choice]",
+        "Перейдите в нужный проект."
+      ],
+      [
+        ".sw-admin-main a[href^=\"/manager/onboarding/create\"]",
+        "Ознакомительный тур листают кнопкой «Далее». Практический ждёт подтверждения действия от сайта."
+      ],
+      [
+        ".sw-onboarding-nav a[href^=\"/manager/onboarding/hints\"]",
+        "Для пояснения к одному полю или кнопке создайте отдельную подсказку."
+      ],
+      [
+        ".sw-onboarding-list .sw-instruction-card:first-child a[href^=\"/manager/onboarding/sections\"], .sw-admin-main:not(:has(.sw-onboarding-list .sw-instruction-card)) a[href^=\"/manager/onboarding/create\"]",
+        "В «Разделах» сценария добавьте страницы сайта, затем шаги для каждой страницы."
+      ]
+    ],
+    "entry_url": "/manager?onboardingPath=%2Fmanager%2Fonboarding"
   },
   {
     "title": "Подсказки",
     "url": "/manager/onboarding/hints",
     "invitation_text": "Показать, как создавать подсказки?",
     "steps": [
-      [".sw-admin-sidebar a[href=\"/manager\"], #offcanvas.uk-open .sw-admin-mobile-navigation a[href=\"/manager\"]", "Выберите сайт в «Мои проекты»."],
-      [".sw-admin-main a[href^=\"/manager/onboarding/hint-create\"]", "Напишите пояснение, выберите элемент сайта и страницы показа."],
-      [".sw-onboarding-nav a[href^=\"/manager/onboarding?\"]", "Несколько подсказок можно объединить в сценарий."]
-    ]
+      [
+        "[data-onboarding-project-choice]",
+        "Перейдите в нужный проект."
+      ],
+      [
+        ".sw-admin-main a[href^=\"/manager/onboarding/hint-create\"]",
+        "Напишите пояснение, выберите элемент сайта и страницы показа."
+      ],
+      [
+        ".sw-onboarding-nav a[href^=\"/manager/onboarding?\"]",
+        "Несколько подсказок можно объединить в сценарий."
+      ]
+    ],
+    "entry_url": "/manager?onboardingPath=%2Fmanager%2Fonboarding%2Fhints"
   },
   {
     "title": "Быстрые обращения",
     "url": "/manager/support/entry-points",
     "invitation_text": "Показать типы быстрых кнопок?",
     "steps": [
-      [".sw-admin-sidebar a[href=\"/manager\"], #offcanvas.uk-open .sw-admin-mobile-navigation a[href=\"/manager\"]", "Выберите сайт в «Мои проекты»."],
-      ["#support-entry-title, .sw-admin-main:not(:has(#support-entry-title)) .sw-entry-point-card:first-child textarea[name=\"SupportEntryPoint[title]\"]", "Текст кнопки: например, «Рассчитать доставку» или «Сообщить об ошибке»."],
-      ["#support-entry-response-type, .sw-admin-main:not(:has(#support-entry-response-type)) .sw-entry-point-card:first-child select[name=\"SupportEntryPoint[responseType]\"]", "«Готовый ответ» - без вызова менеджера. «Уточняющий вопрос» - уточнение клиенту и уведомление менеджеру."],
-      ["#support-entry-response-type, .sw-admin-main:not(:has(#support-entry-response-type)) .sw-entry-point-card:first-child select[name=\"SupportEntryPoint[responseType]\"]", "«Готовый вопрос менеджеру» - отправка вопроса без автоответа. «Открыть инструкцию» - статья без диалога."],
-      ["#support-entry-priority, .sw-admin-main:not(:has(#support-entry-priority)) .sw-entry-point-card:first-child select[name=\"SupportEntryPoint[priority]\"]", "Приоритет - важность обращения. Порядок - место кнопки в виджете."]
-    ]
+      [
+        "[data-onboarding-project-choice]",
+        "Перейдите в нужный проект."
+      ],
+      [
+        "#support-entry-title, .sw-admin-main:not(:has(#support-entry-title)) .sw-entry-point-card:first-child textarea[name=\"SupportEntryPoint[title]\"]",
+        "Текст кнопки: например, «Рассчитать доставку» или «Сообщить об ошибке»."
+      ],
+      [
+        "#support-entry-response-type, .sw-admin-main:not(:has(#support-entry-response-type)) .sw-entry-point-card:first-child select[name=\"SupportEntryPoint[responseType]\"]",
+        "«Готовый ответ» - без вызова менеджера. «Уточняющий вопрос» - уточнение клиенту и уведомление менеджеру."
+      ],
+      [
+        "#support-entry-response-type, .sw-admin-main:not(:has(#support-entry-response-type)) .sw-entry-point-card:first-child select[name=\"SupportEntryPoint[responseType]\"]",
+        "«Готовый вопрос менеджеру» - отправка вопроса без автоответа. «Открыть инструкцию» - статья без диалога."
+      ],
+      [
+        "#support-entry-priority, .sw-admin-main:not(:has(#support-entry-priority)) .sw-entry-point-card:first-child select[name=\"SupportEntryPoint[priority]\"]",
+        "Приоритет - важность обращения. Порядок - место кнопки в виджете."
+      ]
+    ],
+    "entry_url": "/manager?onboardingPath=%2Fmanager%2Fsupport%2Fentry-points"
   },
   {
     "title": "Анкеты",
     "url": "/manager/surveys",
     "invitation_text": "Показать создание анкеты?",
     "steps": [
-      [".sw-admin-sidebar a[href=\"/manager\"], #offcanvas.uk-open .sw-admin-mobile-navigation a[href=\"/manager\"]", "Выберите сайт в «Мои проекты»."],
-      [".sw-admin-main a[href^=\"/manager/surveys/create\"]", "Добавьте вопросы: текст, варианты ответа или оценку."],
-      [".sw-survey-summary .sw-module-stat:nth-child(3) b", "Здесь - полученные ответы. Отложенные анкеты считаются отдельно."]
-    ]
+      [
+        "[data-onboarding-project-choice]",
+        "Перейдите в нужный проект."
+      ],
+      [
+        ".sw-admin-main a[href^=\"/manager/surveys/create\"]",
+        "Добавьте вопросы: текст, варианты ответа или оценку."
+      ],
+      [
+        ".sw-survey-summary .sw-module-stat:nth-child(3) b",
+        "Здесь - полученные ответы. Отложенные анкеты считаются отдельно."
+      ]
+    ],
+    "entry_url": "/manager?onboardingPath=%2Fmanager%2Fsurveys"
   },
   {
     "title": "Подключение",
     "url": "/manager/params",
     "invitation_text": "Показать подключение виджета?",
     "steps": [
-      [".sw-admin-sidebar a[href=\"/manager\"], #offcanvas.uk-open .sw-admin-mobile-navigation a[href=\"/manager\"]", "Выберите сайт в «Мои проекты»."],
-      ["#params-domain", "Укажите домен сайта. Если сайтов несколько, перечислите их через запятую."],
-      ["[data-connection-copy]", "Скопируйте код этой кнопкой и вставьте перед </body> на страницах сайта."],
-      ["#params-domain", "После установки откройте свой сайт и проверьте, появилась ли кнопка виджета."]
-    ]
+      [
+        "[data-onboarding-project-choice]",
+        "Перейдите в нужный проект."
+      ],
+      [
+        "#params-domain",
+        "Укажите домен сайта. Если сайтов несколько, перечислите их через запятую."
+      ],
+      [
+        "[data-connection-copy]",
+        "Скопируйте код этой кнопкой и вставьте перед </body> на страницах сайта."
+      ],
+      [
+        "#params-domain",
+        "После установки откройте свой сайт и проверьте, появилась ли кнопка виджета."
+      ]
+    ],
+    "entry_url": "/manager?onboardingPath=%2Fmanager%2Fparams"
   }
 ]

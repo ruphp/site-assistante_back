@@ -148,6 +148,7 @@ final class OnboardingController extends ManagerController
                 $step->position = (int)($data['position'] ?? 2);
                 $step->sort_order = (int)($data['sort_order'] ?? 100);
                 $step->is_active = (bool)($data['is_active'] ?? false);
+                $step->advance_on = (string)($data['advance_on'] ?? $step->advance_on ?? 'next');
                 $step->completion_selector = trim((string)($data['completion_selector'] ?? ''));
                 $step->completion_attribute = trim((string)($data['completion_attribute'] ?? ''));
                 $step->completion_value = trim((string)($data['completion_value'] ?? ''));

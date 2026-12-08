@@ -12,13 +12,20 @@ $tourLaunch = $tourLaunch ?? null;
 
 <div class="uk-container uk-margin">
     <h1 class="uk-h3">Мои проекты</h1>
-    <?php if ($tourLaunch !== null): ?>
-        <div class="uk-alert-primary uk-padding-small uk-margin" role="status">Выберите проект для тура «<?= Html::encode($tourLaunch['title']) ?>».</div>
-    <?php endif; ?>
     <?php if ($projects === []): ?>
         <p>Вам пока не назначены проекты. Обратитесь к владельцу аккаунта.</p>
     <?php endif; ?>
 
+    <?php if ($tourLaunch !== null): ?>
+        <ul class="uk-list uk-list-divider uk-width-large" data-onboarding-project-choice aria-label="Выбор проекта">
+            <?php foreach ($projects as $project): ?>
+                <li><?= Html::a(Html::encode($project->name), [$tourLaunch['path'], 'projectId' => $project->id,
+                    'sitewidget_onboarding' => $tourLaunch['id'], 'sitewidget_step' => $tourLaunch['step']], [
+                    'class' => 'uk-display-block uk-padding-small', 'aria-label' => 'Продолжить тур: ' . $project->name,
+                ]) ?></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php else: ?>
     <div class="uk-grid-small uk-child-width-1-3@m uk-child-width-1-2@s" uk-grid>
         <?php foreach ($projects as $project): ?>
             <div>
@@ -30,16 +37,15 @@ $tourLaunch = $tourLaunch ?? null;
                         <div class="uk-text-meta uk-text-break uk-margin-small-top"><?= Html::encode($project->domain) ?></div>
                     <?php endif; ?>
                     <div class="uk-margin-top">
-                        <?= Html::a($tourLaunch !== null ? 'Продолжить тур' : 'Открыть проект', array_merge([
-                            $tourLaunch['path'] ?? ($isOwner ? '/manager/params' : '/manager/support/conversations'),
+                        <?= Html::a('Открыть проект', [
+                            $isOwner ? '/manager/params' : '/manager/support/conversations',
                             'projectId' => $project->id,
-                        ], $tourLaunch !== null ? [
-                            'sitewidget_onboarding' => $tourLaunch['id'], 'sitewidget_step' => $tourLaunch['step'],
-                        ] : []), ['class' => 'uk-button uk-button-primary uk-button-small', 'aria-label' => ($tourLaunch !== null ? 'Продолжить тур: ' : 'Открыть проект ') . $project->name]) ?>
+                        ], ['class' => 'uk-button uk-button-primary uk-button-small', 'aria-label' => 'Открыть проект ' . $project->name]) ?>
                     </div>
                 </div>
             </div>
         <?php endforeach; ?>
 
     </div>
+    <?php endif; ?>
 </div>

@@ -52,6 +52,10 @@ class PanelController extends ManagerController
             : $this->projects->projectsForUser($ownerPublicKey, (int)$identity->getId());
         $this->getView()->params['projectMenuProjects'] = $projects;
         $tourLaunch = $isOwner ? $this->adminOnboardingLaunch(Yii::$app->request->get('onboardingPath')) : null;
+        if ($tourLaunch !== null && Yii::$app->request->get('sitewidget_onboarding') === null) {
+            return $this->redirect(['/manager', 'onboardingPath' => $tourLaunch['path'],
+                'sitewidget_onboarding' => $tourLaunch['id'], 'sitewidget_step' => 0]);
+        }
 
         return $this->render('index', compact('projects', 'isOwner', 'tourLaunch'));
     }

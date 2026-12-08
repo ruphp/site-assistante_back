@@ -20,7 +20,7 @@ final class HelpSchema
             'sw_onboardings'=>'id INTEGER PRIMARY KEY,public_key INTEGER,title TEXT,timeout INTEGER,type INTEGER,auto_start INTEGER,is_blur INTEGER,is_active INTEGER,sort_order INTEGER',
             'sw_onboarding_roles'=>'onboarding_id INTEGER,role_id INTEGER',
             'sw_onboarding_sections'=>'id INTEGER PRIMARY KEY,onboarding_id INTEGER,title TEXT,url TEXT,is_active INTEGER,include_children INTEGER,include_query INTEGER,sort_order INTEGER',
-            'sw_onboarding_steps'=>'id INTEGER PRIMARY KEY,section_id INTEGER,hint_id INTEGER,text TEXT,selector TEXT,position INTEGER,is_active INTEGER,sort_order INTEGER',
+            'sw_onboarding_steps'=>"id INTEGER PRIMARY KEY,section_id INTEGER,hint_id INTEGER,text TEXT,selector TEXT,position INTEGER,is_active INTEGER,sort_order INTEGER,advance_on TEXT DEFAULT 'next'",
             'sw_onboarding_progress'=>'id INTEGER PRIMARY KEY,public_key INTEGER,onboarding_id INTEGER,visitor_key TEXT,count_viewed INTEGER,count_unviewed INTEGER,is_finished INTEGER,updated_at TEXT, UNIQUE(public_key,onboarding_id,visitor_key)',
         ] as $name=>$columns)$db->createCommand('CREATE TABLE '.$name.' ('.$columns.')')->execute();
     }

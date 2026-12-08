@@ -42,6 +42,10 @@ final class InteractiveOnboardingTest extends TestCase
         require_once dirname(__DIR__, 3).'/migrations/m261206_000001_interactive_onboarding.php';
         ob_start();
         (new \m261206_000001_interactive_onboarding())->safeUp();
+        foreach (['m261207_000001_onboarding_before_step', 'm261207_000002_onboarding_invitation', 'm261209_000001_onboarding_link_transition'] as $migration) {
+            require_once dirname(__DIR__, 3).'/migrations/'.$migration.'.php';
+            (new $migration())->safeUp();
+        }
         ob_end_clean();
         $db->schema->refresh();
         Yii::$app->request->setQueryParams(['pathname' => '/owner', 'visitorId' => 'unit', 'onboarding_capability' => 'interactive-v1']);

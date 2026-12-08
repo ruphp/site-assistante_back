@@ -23,7 +23,7 @@ final class BeforeStepCapabilityTest extends TestCase
         $tables=[
             'sw_onboardings'=>['id'=>'pk','public_key'=>'integer','is_active'=>'boolean','auto_start'=>'boolean','sort_order'=>'integer','interaction_mode'=>'string','requires_before_step'=>'boolean','title'=>'string','timeout'=>'integer','type'=>'integer','is_blur'=>'boolean'],
             'sw_onboarding_sections'=>['id'=>'pk','onboarding_id'=>'integer','title'=>'string','url'=>'string','include_children'=>'boolean','include_query'=>'boolean','sort_order'=>'integer','is_active'=>'boolean'],
-            'sw_onboarding_steps'=>['id'=>'pk','section_id'=>'integer','hint_id'=>'integer','text'=>'string','selector'=>'string','position'=>'integer','sort_order'=>'integer','is_active'=>'boolean','completion_selector'=>'string','completion_attribute'=>'string','completion_value'=>'string'],
+            'sw_onboarding_steps'=>['id'=>'pk','section_id'=>'integer','hint_id'=>'integer','text'=>'string','selector'=>'string','position'=>'integer','sort_order'=>'integer','is_active'=>'boolean','completion_selector'=>'string','completion_attribute'=>'string','completion_value'=>'string','advance_on'=>"string DEFAULT 'next'"],
             'sw_onboarding_roles'=>['id'=>'pk','onboarding_id'=>'integer','role_id'=>'integer'],
             'sw_onboarding_progress'=>['id'=>'pk','public_key'=>'integer','onboarding_id'=>'integer','visitor_key'=>'string','count_viewed'=>'integer','count_unviewed'=>'integer','is_finished'=>'boolean','updated_at'=>'string'],
         ];
@@ -45,6 +45,29 @@ final class BeforeStepCapabilityTest extends TestCase
     {
         Yii::$app->request->setQueryParams(array_replace(['pathname'=>'/owner','userId'=>1],$params));
         return new \app\Presentation\Http\Controller\api\OnboardingController('onboarding',Yii::$app);
+    }
+
+    public function testConfiguredLinkStepsRequireCompatibleSdkForListAndLaunch(): void
+    {
+        Yii::$app->db->createCommand()->update('sw_onboarding_steps', ['advance_on' => 'target_link'], ['id' => 902])->execute();
+        self::assertSame([], $this->controller()->actionOnboardings(77));
+        self::assertSame([], $this->controller()->actionAllonboardings(77));
+        $rows = $this->controller(['onboarding_navigation' => 'target-link-v1'])->actionOnboardings(77);
+        self::assertSame([902], array_column($rows, 'id'));
+        self::assertSame('target_link', $rows[0]['data'][0]['content'][0]['advance_on']);
+        self::assertSame([902], array_column($this->controller(['onboarding_navigation' => 'target-link-v1'])->actionAllonboardings(77), 'id'));
+    }
+
+    public function testLinkModeIsConfigurableAndRequiresAnActualNextSectionWithSteps(): void
+    {
+        $step = \app\Modules\Onboarding\Infrastructure\YiiActiveRecord\OnboardingStepRecord::findOne(902);
+        $step->advance_on = 'target_link';
+        self::assertFalse($step->validate());
+        self::assertArrayHasKey('advance_on', $step->errors);
+        Yii::$app->db->createCommand()->insert('sw_onboarding_sections', ['id'=>903,'onboarding_id'=>902,'url'=>'/settings','sort_order'=>2,'is_active'=>true])->execute();
+        self::assertFalse($step->validate());
+        Yii::$app->db->createCommand()->insert('sw_onboarding_steps', ['id'=>903,'section_id'=>903,'selector'=>'#field','text'=>'Field','sort_order'=>1,'is_active'=>true])->execute();
+        self::assertTrue($step->validate(), json_encode($step->errors));
     }
 
     public function testAllThreeEntryPointsGateOnlyRequiredGuides(): void

@@ -634,7 +634,7 @@ $this->beginPage();
             };
 
             var script = document.createElement('script');
-            script.src = '<?= $_ENV['DOMAINSTATICWIDGET'] . '/lib.js?v=20261113.1' ?>', document.head.appendChild(script);
+            script.src = '<?= $_ENV['DOMAINSTATICWIDGET'] . '/lib.js?v=20261209-target-link' ?>', document.head.appendChild(script);
         </script>
     <?php endif; ?>
 
