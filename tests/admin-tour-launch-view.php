@@ -20,7 +20,9 @@ foreach ($plan as $index => $item) {
     };
     $controller->beforeAction(new yii\base\Action('index', $controller));
     $redirect = Yii::$app->response->headers->get('Location');
+    Yii::$app->request->setQueryParams(['onboardingPath' => $item['url']]);
     $tourLaunch = $controller->launch($item['url']);
+    if ($tourLaunch === null) throw new RuntimeException('Cleaned URL lost the launch');
     $content = $view->renderFile(dirname(__DIR__) . '/src/Presentation/Http/View/manager/panel/index.php', ['projects' => $projects, 'isOwner' => true, 'tourLaunch' => $tourLaunch]);
     $html = preg_replace('~<div class="uk-container uk-margin">.*?</main>~s', $content . '</main>', $workspace['projects']);
     if (!str_contains($html, 'Продолжить тур')) throw new RuntimeException('Continuation link absent');

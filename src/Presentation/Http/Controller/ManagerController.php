@@ -100,14 +100,20 @@ class ManagerController extends SmartiusController
         $paths = ['/manager/instructions', '/manager/onboarding', '/manager/onboarding/hints',
             '/manager/support/entry-points', '/manager/surveys', '/manager/params'];
         if (!is_string($path) || !in_array($path, $paths, true)) return null;
-        $id = filter_var(Yii::$app->request->get('sitewidget_onboarding'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $rawId = Yii::$app->request->get('sitewidget_onboarding');
+        $id = $rawId === null ? null : filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $step = filter_var(Yii::$app->request->get('sitewidget_step', 0), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 999]]);
         if ($id === false || $step === false) return null;
-        $row = (new \yii\db\Query())->select(['t.id', 't.title'])
+        if ($id === null && Yii::$app->request->get('onboardingPath') !== $path) return null;
+        $query = (new \yii\db\Query())->select(['t.id', 't.title'])->distinct()
             ->from(['s' => 'sw_onboarding_sections'])
             ->innerJoin(['t' => 'sw_onboardings'], 't.id=s.onboarding_id')
-            ->where(['t.id' => $id, 't.public_key' => (int)($_ENV['PK_WIDGET'] ?? 0),
-                't.is_active' => true, 's.is_active' => true, 's.url' => $path])->one();
+            ->where(['t.public_key' => (int)($_ENV['PK_WIDGET'] ?? 0),
+                't.is_active' => true, 's.is_active' => true, 's.url' => $path]);
+        if ($id !== null) $query->andWhere(['t.id' => $id]);
+        // The SDK consumes launch parameters before a project is chosen.
+        $rows = $query->limit(2)->all();
+        $row = count($rows) === 1 ? $rows[0] : null;
         return $row ? ['id' => (int)$row['id'], 'step' => $step, 'path' => $path, 'title' => (string)$row['title']] : null;
     }
 }

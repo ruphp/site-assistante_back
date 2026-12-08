@@ -17,10 +17,9 @@ $this->title = 'Подключение';
     <?= $form->field($params, 'domain')->label('Адрес сайта')->textInput([
         'class' => 'uk-input uk-form-width-large',
         'placeholder' => 'https://example.ru',
-    ])->hint('Перечислите разрешённые домены через запятую. example.ru разрешает только этот домен, shop.example.ru - только указанный поддомен, *.example.ru - все его поддомены, но не сам example.ru. Основной домен и www указываются отдельно. Адрес с https:// также допустим.') ?>
+    ])->hint('Укажите адрес сайта, например example.ru. Несколько доменов разделяйте запятой.') ?>
 
-    <details class="uk-margin">
-        <summary>Дополнительные параметры</summary>
+    <div class="uk-margin">
         <div class="uk-margin-small-top">
             <?= $form->field($params, 'timeout')->textInput(['class' => 'uk-input uk-form-width-large']) ?>
             <?= $form->field($params, 'is_uuid')->checkbox() ?>
@@ -32,7 +31,7 @@ $this->title = 'Подключение';
                 <?= $form->field($params, 'chatbot_bigdata_is_active')->checkbox() ?>
             <?php endif; ?>
         </div>
-    </details>
+    </div>
 
     <?= Html::submitButton('Сохранить подключение', ['class' => 'uk-button uk-button-primary']) ?>
     <?php ActiveForm::end(); ?>
@@ -49,13 +48,13 @@ $this->title = 'Подключение';
                 </div>
                 <pre><code id="connection-code-content"><?= $code ?></code></pre>
             </div>
-            <details class="uk-margin">
-                <summary>Передача данных посетителя</summary>
+            <div class="uk-margin">
+                <h3 class="uk-h4">Передача данных посетителя</h3>
                 <p>Если посетитель авторизован на вашем сайте, передайте данные его аккаунта в <code>_user</code>: <code>id</code>, <code>name</code>, <code>email</code>, <code>phone</code>. Неизвестные значения оставьте <code>null</code>.</p>
                 <p>Виджет покажет переданные имя, email и телефон менеджеру в интерфейсе обработки обращений и не будет повторно запрашивать их у посетителя.</p>
                 <p>Передавайте <code>id</code> текущего пользователя. При смене аккаунта виджет разделит переписки автоматически. Если <code>id</code> - UUID, включите соответствующий параметр проекта выше.</p>
                 <?= Html::a('Подробнее о подключении и данных пользователя', ['/support-setup', '#' => 'connect']) ?>
-            </details>
+            </div>
         <?php endif; ?>
     </section>
     <section class="sw-connection-modules uk-margin-medium-top" id="connection-cms">

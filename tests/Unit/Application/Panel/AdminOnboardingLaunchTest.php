@@ -107,4 +107,17 @@ final class AdminOnboardingLaunchTest extends TestCase
             self::assertSame('0', $query['sitewidget_step']);
         }
     }
+
+    public function testCleanedProjectPageUrlStillOffersItsUniqueTourAfterReload(): void
+    {
+        foreach (self::paths() as $index => $path) {
+            $launch = $this->launch($path, ['onboardingPath' => $path]);
+            self::assertSame(19 + $index, $launch['id']);
+            self::assertSame($path, $launch['path']);
+        }
+        self::assertNull($this->launch('/manager/params', ['onboardingPath' => '/manager/params', 'sitewidget_onboarding' => 'invalid']));
+        Yii::$app->db->createCommand()->insert('sw_onboardings', ['id' => 99, 'public_key' => 2, 'title' => 'Another tour', 'is_active' => true])->execute();
+        Yii::$app->db->createCommand()->insert('sw_onboarding_sections', ['onboarding_id' => 99, 'url' => '/manager/params', 'is_active' => true])->execute();
+        self::assertNull($this->launch('/manager/params', ['onboardingPath' => '/manager/params']), 'Do not guess between multiple tours');
+    }
 }

@@ -13,7 +13,7 @@ $tourLaunch = $tourLaunch ?? null;
 <div class="uk-container uk-margin">
     <h1 class="uk-h3">Мои проекты</h1>
     <?php if ($tourLaunch !== null): ?>
-        <p role="status">Выберите проект, чтобы продолжить тур «<?= Html::encode($tourLaunch['title']) ?>».</p>
+        <div class="uk-alert-primary uk-padding-small uk-margin" role="status">Выберите проект для тура «<?= Html::encode($tourLaunch['title']) ?>».</div>
     <?php endif; ?>
     <?php if ($projects === []): ?>
         <p>Вам пока не назначены проекты. Обратитесь к владельцу аккаунта.</p>
