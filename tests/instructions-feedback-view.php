@@ -1,0 +1,38 @@
+<?php
+ob_start(); require __DIR__.'/admin-workspace-view.php'; ob_end_clean();
+use app\Modules\Instructions\Infrastructure\YiiActiveRecord\InstructionArticleRecord as Article;
+use app\Modules\Instructions\Infrastructure\YiiActiveRecord\InstructionArticleFeedbackRecord as Feedback;
+$db=Yii::$app->db;
+$db->createCommand()->createTable('sw_instruction_articles',['id'=>'pk','public_key'=>'integer','title'=>'text','category_id'=>'integer','is_active'=>'boolean','views'=>'integer','likes'=>'integer','dislikes'=>'integer','content_bytes'=>'integer','sort_order'=>'integer'])->execute();
+$db->createCommand()->createTable('sw_instruction_article_feedback',['id'=>'pk','public_key'=>'integer','article_id'=>'integer','visitor_key'=>'text','is_like'=>'boolean','comment'=>'text'])->execute();
+foreach([[1,77,'Первая инструкция'],[2,77,'Вторая инструкция'],[3,77,'Без отзывов'],[4,88,'Чужой проект']] as [$id,$key,$title])$db->createCommand()->insert('sw_instruction_articles',['id'=>$id,'public_key'=>$key,'title'=>$title,'category_id'=>1,'is_active'=>true,'views'=>10,'likes'=>0,'dislikes'=>0,'content_bytes'=>100,'sort_order'=>$id])->execute();
+foreach([[77,1,'Первый отзыв'],[77,1,'Второй отзыв'],[77,2,'Один отзыв'],[77,3,''],[77,3,null],[88,4,'Чужой отзыв'],[88,1,'Неверный проект']] as $i=>[$key,$articleId,$comment])$db->createCommand()->insert('sw_instruction_article_feedback',['public_key'=>$key,'article_id'=>$articleId,'visitor_key'=>'qa-'.$i,'is_like'=>true,'comment'=>$comment])->execute();
+$reflection=new ReflectionClass(app\Presentation\Http\Controller\manager\InstructionsController::class);
+$subject=$reflection->newInstanceWithoutConstructor();$list=$reflection->getMethod('articles');$counts=$reflection->getMethod('commentsCounts');
+Yii::$app->request->setQueryParams([]);$articles=$list->invoke($subject,77);$map=$counts->invoke($subject,$articles,77);
+if(count($articles)!==3||$map!==[1=>2,2=>1])throw new RuntimeException('Counts or project isolation failed');
+if($counts->invoke($subject,[],77)!==[])throw new RuntimeException('Empty counts failed');
+Yii::$app->request->setQueryParams(['withFeedback'=>'1']);$filtered=$list->invoke($subject,77);
+if(array_map(static fn($a)=>(int)$a->id,$filtered)!==[1,2])throw new RuntimeException('Feedback filter failed');
+Yii::$app->request->setQueryParams(['withFeedback'=>'1','status'=>'disabled']);
+if($list->invoke($subject,77)!==[])throw new RuntimeException('Status filter lost');
+Yii::$app->request->setQueryParams(['withFeedback'=>'1','categoryId'=>999]);
+if($list->invoke($subject,77)!==[])throw new RuntimeException('Category filter lost');
+Yii::$app->user->setIdentity(new WorkspaceIdentity(77));$view->params['projectMenuProjects']=[$activeProject];
+$controller=new app\Presentation\Http\Controller\ManagerController('manager',Yii::$app);$controller->action=new yii\base\Action('instructions',$controller);Yii::$app->controller=$controller;
+$render=static function($rows,array $query)use($view,$controller,$activeProject,$map):string{
+ $view->clear();$view->params['activeProject']=$activeProject;Yii::$app->request->setQueryParams($query);Yii::$app->request->setPathInfo('manager/instructions');Yii::$app->request->setUrl('/manager/instructions?'.http_build_query(['projectId'=>1]+$query));
+ $content=$view->renderFile(dirname(__DIR__).'/src/Presentation/Http/View/manager/instructions/index.php',['articles'=>$rows,'categories'=>[],'activeProject'=>$activeProject,'totalViews'=>30,'totalLikes'=>0,'totalComments'=>3,'feedbackCounts'=>$map,'articlesWithFeedback'=>2,'storageBytes'=>300,'storageLimitBytes'=>1000000],$controller);
+ return $view->renderFile(dirname(__DIR__).'/src/Presentation/Http/View/layouts/smartius.php',compact('content'),$controller);
+};
+$fixtures=['all'=>$render($articles,[]),'filtered'=>$render($filtered,['withFeedback'=>'1'])];
+for($i=0;$i<51;$i++)$db->createCommand()->insert('sw_instruction_article_feedback',['public_key'=>77,'article_id'=>1,'visitor_key'=>'qa-extra-'.$i,'is_like'=>true,'comment'=>'Дополнительный отзыв'])->execute();
+$view->clear();$view->params['activeProject']=$activeProject;
+$comments=Feedback::find()->where(['public_key'=>77,'article_id'=>1])->andWhere(['<>','comment',''])->orderBy(['id'=>SORT_DESC])->limit(50)->all();
+$total=(int)Feedback::find()->where(['public_key'=>77,'article_id'=>1])->andWhere(['<>','comment',''])->count();
+$content=$view->renderFile(dirname(__DIR__).'/src/Presentation/Http/View/manager/instructions/stats.php',['article'=>$articles[0],'comments'=>$comments,'totalComments'=>$total,'activeProject'=>$activeProject],$controller);
+$fixtures['stats']=$view->renderFile(dirname(__DIR__).'/src/Presentation/Http/View/layouts/smartius.php',compact('content'),$controller);
+if($total!==53||count($comments)!==50)throw new RuntimeException('Total review count or latest-list limit failed');
+if(!str_contains($fixtures['all'],'2 отзыва')||!str_contains($fixtures['all'],'1 отзыв')||!str_contains($fixtures['all'],'0 отзывов')||!str_contains($fixtures['all'],'instruction-reviews'))throw new RuntimeException('Missing per-article review links');
+if(str_contains($fixtures['filtered'],'Без отзывов'))throw new RuntimeException('Filtered list contains empty article');
+echo json_encode($fixtures,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);

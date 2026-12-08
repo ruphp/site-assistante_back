@@ -22,6 +22,10 @@ use yii\helpers\Url;
 $this->title = 'Инструкции';
 $categoryOptions = ['' => 'Все разделы'] + ArrayHelper::map($categories, 'id', 'name');
 $statusOptions = ['' => 'Любой статус', 'active' => 'Включены', 'disabled' => 'Выключены'];
+$feedbackCounts ??= [];
+$articlesWithFeedback ??= count($feedbackCounts);
+$withFeedback = Yii::$app->request->get('withFeedback') === '1';
+$feedbackFilterUrl = ['/manager/instructions', 'projectId' => $activeProject->id, 'categoryId' => Yii::$app->request->get('categoryId'), 'status' => Yii::$app->request->get('status'), 'withFeedback' => 1];
 $formatBytes = static function (int $bytes): string {
     if ($bytes >= 1024 * 1024 * 1024) {
         return round($bytes / 1024 / 1024 / 1024, 1) . ' ГБ';
@@ -49,7 +53,7 @@ $formatBytes = static function (int $bytes): string {
     <div class="sw-module-summary sw-instruction-summary">
         <div class="sw-module-stat sw-instruction-stat"><b><?= Html::encode((string)count($articles)) ?></b><span><?= Html::encode(RussianPlural::word(count($articles), 'инструкция', 'инструкции', 'инструкций')) ?></span></div>
         <div class="sw-module-stat sw-instruction-stat"><b><?= Html::encode((string)$totalViews) ?></b><span><?= Html::encode(RussianPlural::word($totalViews, 'просмотр', 'просмотра', 'просмотров')) ?></span></div>
-        <div class="sw-module-stat sw-instruction-stat"><b><?= Html::encode((string)$totalComments) ?></b><span><?= Html::encode(RussianPlural::word($totalComments, 'отзыв', 'отзыва', 'отзывов')) ?></span></div>
+        <div class="sw-module-stat sw-instruction-stat"><?= Html::a('<b>' . (int)$totalComments . '</b> ' . Html::encode(RussianPlural::word($totalComments, 'отзыв', 'отзыва', 'отзывов')), $feedbackFilterUrl, ['title' => 'Показать инструкции с отзывами']) ?><span class="uk-text-meta"> в <?= (int)$articlesWithFeedback ?> <?= Html::encode(RussianPlural::word($articlesWithFeedback, 'инструкции', 'инструкциях', 'инструкциях')) ?></span></div>
         <div class="sw-module-stat sw-instruction-stat"><b><?= Html::encode($formatBytes($storageBytes)) ?></b><span>из <?= Html::encode($formatBytes($storageLimitBytes)) ?></span></div>
     </div>
 
@@ -60,6 +64,9 @@ $formatBytes = static function (int $bytes): string {
         </div>
         <div class="uk-width-1-3@m">
             <?= Html::dropDownList('status', Yii::$app->request->get('status'), $statusOptions, ['class' => 'uk-select']) ?>
+        </div>
+        <div class="uk-width-auto">
+            <label class="uk-form-label"><?= Html::checkbox('withFeedback', $withFeedback, ['value' => '1', 'class' => 'uk-checkbox']) ?> С отзывами</label>
         </div>
         <div class="uk-width-auto">
             <button class="uk-button uk-button-default" type="submit">Показать</button>
@@ -75,6 +82,7 @@ $formatBytes = static function (int $bytes): string {
                 </div>
                 <div class="uk-text-meta">
                     <?= Html::encode(RussianPlural::word((int)$article->views, 'Просмотр', 'Просмотра', 'Просмотров')) ?>: <?= Html::encode((string)$article->views) ?> · <?= Html::encode(RussianPlural::word((int)$article->likes, 'Лайк', 'Лайка', 'Лайков')) ?>: <?= Html::encode((string)$article->likes) ?> · <?= round((int)$article->content_bytes / 1024, 1) ?> КБ
+                    · <?= Html::a((int)($feedbackCounts[$article->id] ?? 0) . ' ' . RussianPlural::word((int)($feedbackCounts[$article->id] ?? 0), 'отзыв', 'отзыва', 'отзывов'), ['/manager/instructions/stats', 'projectId' => $activeProject->id, 'id' => $article->id, '#' => 'instruction-reviews']) ?>
                 </div>
                 <div class="sw-instruction-actions uk-margin-small-top">
                     <?= Html::a('Редактировать', ['/manager/instructions/update', 'id' => $article->id, 'projectId' => $activeProject->id], ['class' => 'uk-button uk-button-primary uk-button-small']) ?>

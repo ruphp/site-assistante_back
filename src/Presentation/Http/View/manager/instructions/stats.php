@@ -27,10 +27,10 @@ $this->title = 'Статистика инструкции';
         <div class="sw-module-stat sw-instruction-stat"><b><?= Html::encode((string)$article->views) ?></b><span><?= Html::encode(RussianPlural::word((int)$article->views, 'просмотр', 'просмотра', 'просмотров')) ?></span></div>
         <div class="sw-module-stat sw-instruction-stat"><b><?= Html::encode((string)$article->likes) ?></b><span><?= Html::encode(RussianPlural::word((int)$article->likes, 'лайк', 'лайка', 'лайков')) ?></span></div>
         <div class="sw-module-stat sw-instruction-stat"><b><?= Html::encode((string)$article->dislikes) ?></b><span><?= Html::encode(RussianPlural::word((int)$article->dislikes, 'дизлайк', 'дизлайка', 'дизлайков')) ?></span></div>
-        <div class="sw-module-stat sw-instruction-stat"><b><?= Html::encode((string)count($comments)) ?></b><span><?= Html::encode(RussianPlural::word(count($comments), 'отзыв', 'отзыва', 'отзывов')) ?></span></div>
+        <div class="sw-module-stat sw-instruction-stat"><b><?= (int)($totalComments ?? count($comments)) ?></b><span><?= Html::encode(RussianPlural::word((int)($totalComments ?? count($comments)), 'отзыв', 'отзыва', 'отзывов')) ?></span></div>
     </div>
 
-    <section class="sw-instruction-card uk-margin-top">
+    <section class="sw-instruction-card uk-margin-top" id="instruction-reviews">
         <h4>Последние отзывы</h4>
         <?php if ($comments === []): ?>
             <div class="uk-text-meta">Отзывов пока нет.</div>

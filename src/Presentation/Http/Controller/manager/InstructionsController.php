@@ -27,6 +27,7 @@ final class InstructionsController extends ManagerController
         $ownerPublicKey = $this->activeProject->ownerPublicKey;
         $publicKey = $this->activeProject->publicKey;
         $articles = $this->articles($publicKey);
+        $feedbackCounts = $this->commentsCounts($articles, $publicKey);
         $limit = InstructionPlanLimit::forPlan($this->supportPlan($ownerPublicKey));
 
         return $this->render('index', [
@@ -34,7 +35,9 @@ final class InstructionsController extends ManagerController
             'categories' => $this->categories($publicKey),
             'totalViews' => array_sum(array_map(static fn(InstructionArticleRecord $article): int => (int)$article->views, $articles)),
             'totalLikes' => array_sum(array_map(static fn(InstructionArticleRecord $article): int => (int)$article->likes, $articles)),
-            'totalComments' => $this->commentsCount($articles),
+            'totalComments' => array_sum($feedbackCounts),
+            'feedbackCounts' => $feedbackCounts,
+            'articlesWithFeedback' => count($feedbackCounts),
             'storageBytes' => array_sum(array_map(static fn(InstructionArticleRecord $article): int => (int)$article->content_bytes, $articles)),
             'storageLimitBytes' => $limit->storageBytes,
             'activeProject' => $this->activeProject,
@@ -90,11 +93,11 @@ final class InstructionsController extends ManagerController
             return $this->redirect($this->projectUrl('/manager/instructions', $projectId));
         }
 
+        $feedbackQuery = InstructionArticleFeedbackRecord::find()->where(['article_id' => $article->id, 'public_key' => $publicKey])->andWhere(['<>', 'comment', '']);
         return $this->render('stats', [
             'article' => $article,
-            'comments' => InstructionArticleFeedbackRecord::find()
-                ->where(['article_id' => $article->id])
-                ->andWhere(['<>', 'comment', ''])
+            'totalComments' => (int)(clone $feedbackQuery)->count(),
+            'comments' => $feedbackQuery
                 ->orderBy(['id' => SORT_DESC])
                 ->limit(50)
                 ->all(),
@@ -376,6 +379,10 @@ final class InstructionsController extends ManagerController
         } elseif ($status === 'disabled') {
             $query->andWhere(['is_active' => false]);
         }
+        if (Yii::$app->request->get('withFeedback') === '1') {
+            $query->andWhere(['id' => InstructionArticleFeedbackRecord::find()->select('article_id')
+                ->where(['public_key' => $publicKey])->andWhere(['<>', 'comment', ''])]);
+        }
 
         return $query->all();
     }
@@ -383,17 +390,20 @@ final class InstructionsController extends ManagerController
     /**
      * @param InstructionArticleRecord[] $articles
      */
-    private function commentsCount(array $articles): int
+    private function commentsCounts(array $articles, int $publicKey): array
     {
         $ids = array_values(array_filter(array_map(static fn(InstructionArticleRecord $article): int => (int)$article->id, $articles)));
         if ($ids === []) {
-            return 0;
+            return [];
         }
 
-        return (int)InstructionArticleFeedbackRecord::find()
-            ->where(['article_id' => $ids])
+        $rows = InstructionArticleFeedbackRecord::find()->select(['article_id', 'count' => new \yii\db\Expression('COUNT(*)')])
+            ->where(['article_id' => $ids, 'public_key' => $publicKey])
             ->andWhere(['<>', 'comment', ''])
-            ->count();
+            ->groupBy('article_id')->asArray()->all();
+        $counts = [];
+        foreach ($rows as $row) $counts[(int)$row['article_id']] = (int)$row['count'];
+        return $counts;
     }
 
     private function isOwnerUser(): bool
