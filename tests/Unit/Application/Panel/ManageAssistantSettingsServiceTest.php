@@ -11,6 +11,20 @@ use PHPUnit\Framework\TestCase;
 
 final class ManageAssistantSettingsServiceTest extends TestCase
 {
+    public function testConnectionCodeContainsOptionalVisitorPhone(): void
+    {
+        $before = $_ENV;
+        try {
+            $_ENV = array_merge($_ENV, ['ISINFOCOD' => true, 'DOMAININFOAPIWIDGET' => 'https://widget.test', 'DOMAININFOSTATICWIDGET' => 'https://widget.test/static', 'DOMAININFOCUSTOMWIDGET' => 'https://widget.test/custom', 'DOMAININFOWSWIDGET' => 'wss://widget.test/ws-support']);
+            $service = new ManageAssistantSettingsService(new FakeAssistantParamsRepository(), new FakeAssistantDesignStorage(), new FakeClientModuleAccessRepositoryForSettings([]));
+            $code = html_entity_decode($service->getParamsViewData(77)->code, ENT_QUOTES | ENT_HTML5);
+            foreach (['publicKey: 77', 'supportContext: null', 'id: null', 'name: null', 'email: null,', 'phone: null'] as $expected) self::assertStringContainsString($expected, $code);
+            self::assertStringContainsString('https://widget.test/static/lib.js', $code);
+            $_ENV['ISINFOCOD'] = false;
+            self::assertSame('', $service->getParamsViewData(77)->code);
+        } finally { $_ENV = $before; }
+    }
+
     public function testSaveParamsRemovesModuleFieldsWithoutAccess(): void
     {
         $params = new FakeAssistantParamsRepository();

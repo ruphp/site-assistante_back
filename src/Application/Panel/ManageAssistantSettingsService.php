@@ -120,11 +120,13 @@ final class ManageAssistantSettingsService
         customUrl: '" . $domainCustom . "',
         supportWsUrl: '" . $domainWs . "',
         publicKey: " . $publicKey . ",
+        supportContext: null,
         _user: {
             id: null,
             role: null,
             name: null,
-            email: null
+            email: null,
+            phone: null
         }
     };
     var script = document.createElement('script');
