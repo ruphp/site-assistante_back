@@ -29,7 +29,9 @@ Yii::$app->assetManager->bundles = array_fill_keys([
 ], false);
 Yii::$app->urlManager->enablePrettyUrl = true;
 Yii::$app->urlManager->showScriptName = false;
-Yii::$app->set('user', ['class' => yii\web\User::class, 'identityClass' => WorkspaceIdentity::class, 'enableSession' => false]);
+Yii::$app->set('user', ['class' => yii\web\User::class, 'identityClass' => WorkspaceIdentity::class, 'enableSession' => false, 'accessChecker' => new class implements yii\rbac\CheckAccessInterface {
+    public function checkAccess($userId, $permissionName, $params = []) { return $userId === 77 && $permissionName === 'manager'; }
+}]);
 Yii::$app->user->setIdentity(new WorkspaceIdentity(77));
 $controller = new app\Presentation\Http\Controller\ManagerController('manager', Yii::$app);
 Yii::$app->controller = $controller;
@@ -38,6 +40,7 @@ $projects = [$activeProject, new app\Application\Panel\Dto\ClientProjectView(2, 
 $view->params['projectMenuProjects'] = $projects;
 $render = static function (string $route, string $content, bool $project = true) use ($view, $controller, $activeProject, $form): string {
     $view->clear();
+    if (str_starts_with($route, 'manager/onboarding')) $view->registerCss(strip_tags($form['css']));
     if (str_ends_with($route, 'onboarding/create')) $view->registerJs($form['js']);
     $controller->action = new yii\base\Action(substr($route, strlen('manager/')), $controller);
     Yii::$app->request->setPathInfo($route);
@@ -63,15 +66,18 @@ $surveys = $view->renderFile(dirname(__DIR__) . '/src/Presentation/Http/View/man
 $fixtures['surveys'] = $render('manager/surveys', $surveys);
 $fixtures['projects'] = $render('manager', $view->renderFile(dirname(__DIR__) . '/src/Presentation/Http/View/manager/panel/index.php', ['projects' => $projects, 'isOwner' => true]), false);
 Yii::$app->user->setIdentity(new WorkspaceIdentity(88));
+$view->params['projectMenuProjects'] = [$activeProject];
 $fixtures['operator'] = $render('manager/support/conversations', '<h1>Диалоги</h1>');
+$fixtures['operator-projects'] = $render('manager', '<h1>Мои проекты</h1>', false);
 Yii::$app->user->setIdentity(null);
 $fixtures['public'] = $render('site/index', '<h1>SiteWidget</h1>', false);
 foreach ($fixtures as $name => $html) {
     $dom = new DOMDocument(); @$dom->loadHTML('<?xml encoding="utf-8" ?>' . $html); $xpath = new DOMXPath($dom);
     $sidebarCount = $xpath->query('//aside[contains(@class,"sw-admin-sidebar")]')->length;
     if ($sidebarCount !== ($name === 'public' ? 0 : 1)) throw new RuntimeException('Workspace scope mismatch: ' . $name);
-    if ($name === 'operator' && str_contains($html, 'Быстрые обращения')) throw new RuntimeException('Owner menu leaked to operator');
-    if ($name !== 'public' && !str_contains($html, 'admin.css?v=20261208-workspace')) throw new RuntimeException('Missing workspace asset');
+    if (str_starts_with($name, 'operator') && (str_contains($html, 'Быстрые обращения') || str_contains($html, 'Услуги и оплата') || str_contains($html, 'Создать проект') || str_contains($html, 'second.example.test'))) throw new RuntimeException('Owner menu leaked to operator');
+    if ($name !== 'public' && !str_contains($html, 'admin.css?v=20261208-sidebar-account')) throw new RuntimeException('Missing workspace asset');
+    if ($name !== 'public' && str_contains($html, 'sw-header__account-projects')) throw new RuntimeException('Projects still duplicated in account dropdown');
     if ($name === 'public' && str_contains($html, 'admin.css')) throw new RuntimeException('Admin asset leaked to public layout');
 }
 echo json_encode($fixtures, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

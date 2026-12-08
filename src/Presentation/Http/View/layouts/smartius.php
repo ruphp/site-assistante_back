@@ -25,6 +25,9 @@ $email_user = '';
 $name_user = '';
 $id_user = null;
 $isOwner = false;
+$isAdmin = false;
+$workspaceMenu = [];
+$accountItems = [];
 $projectItems = [];
 $activeProject = $this->params['activeProject'] ?? null;
 $projectParam = $activeProject === null ? [] : ['projectId' => $activeProject->id];
@@ -35,7 +38,7 @@ $requestRoutePath = trim((string)Yii::$app->request->pathInfo, '/');
 $isAdminSurface = preg_match('~^(?:manager|admin)(?:/|$)~', $requestPath) === 1
     || preg_match('~^(?:manager|admin)(?:/|$)~', $route) === 1;
 if ($isAdminSurface) {
-    $this->registerCssFile('/css/admin.css?v=20261208-workspace', ['depends' => [AppAsset::class]]);
+    $this->registerCssFile('/css/admin.css?v=20261208-sidebar-account', ['depends' => [AppAsset::class]]);
 }
 $isAuthPage = in_array($route, ['site/login', 'site/join', 'site/send-email', 'site/auth'], true);
 $isLandingPage = in_array($route, ['site/index', 'site/index/'], true)
@@ -122,6 +125,7 @@ if ($isLandingPage) {
     if (!$isAdmin && $isOwner) {
         $projectItems[] = [
             'label' => 'Создать проект',
+            'create' => true,
             'url' => ['/manager/project-create'],
             'current' => $requestPath === 'manager/project-create',
         ];
@@ -199,7 +203,21 @@ if ($isLandingPage) {
         }
     }
     unset($item);
+    if (!$isAdmin) {
+        $workspaceMenu = [
+            ['label' => 'Мои проекты', 'url' => ['/manager']],
+            ['label' => 'Диалоги всех проектов', 'url' => ['/manager/support/conversations']],
+        ];
+        if ($isOwner) $workspaceMenu[] = ['label' => 'Команда', 'url' => ['/manager/operators']];
+        $accountItems = [['label' => 'Профиль', 'url' => ['/manager/profile']]];
+        if ($isOwner && Yii::$app->user->can('manager')) $accountItems[] = ['label' => 'Услуги и оплата', 'url' => '/service'];
+        foreach ($workspaceMenu as &$item) $item['current'] = $matchesMenuPath($item);
+        unset($item);
+        foreach ($accountItems as &$item) $item['current'] = $matchesMenuPath($item);
+        unset($item);
+    }
 }
+$adminNavigation = ['menu' => $activeProject !== null || $isAdmin ? $menu : [], 'workspaceMenu' => $workspaceMenu, 'projectItems' => $projectItems, 'accountItems' => $accountItems, 'activeProject' => $activeProject];
 
 $id_user = Yii::$app->request->get()['id_user'] ?? $id_user;
 $request = Yii::$app->request;
@@ -439,6 +457,8 @@ $this->beginPage();
                     <?php else: ?>
                         <?php if ($isAdmin ?? false): ?>
                             <a class="sw-header__user" href="/admin/clients"><?= Html::encode($name_user) ?></a>
+                        <?php elseif ($isAdminSurface): ?>
+                            <span class="sw-admin-user" title="<?= Html::encode($name_user) ?>"><?= Html::encode($name_user) ?></span>
                         <?php else: ?>
                             <div class="uk-inline sw-header__account">
                                 <button type="button" class="sw-header__nav-button sw-header__account-toggle<?= in_array($requestPath, ['manager', 'manager/profile', 'manager/project-create'], true) ? ' sw-header__nav-current' : '' ?>" aria-label="<?= Html::encode($name_user . ' — меню аккаунта') ?>">
@@ -462,7 +482,10 @@ $this->beginPage();
                                 </div>
                             </div>
                         <?php endif; ?>
-                        <a class="sw-header__logout<?= ($isAdmin ?? false) ? '' : ' sw-header__logout--desktop' ?>" href="/logout">Выход</a>
+                        <a class="sw-header__logout<?= $isAdmin || $isAdminSurface ? '' : ' sw-header__logout--desktop' ?>" href="/logout" aria-label="Выйти">
+                            <span class="sw-header__logout-label">Выход</span>
+                            <?php if ($isAdminSurface): ?><span class="sw-header__logout-icon" uk-icon="icon: sign-out; ratio: 0.85" aria-hidden="true"></span><?php endif; ?>
+                        </a>
                     <?php endif; ?>
                     <button class="sw-header__burger" type="button" uk-toggle="target: #offcanvas"
                             aria-label="Открыть меню">
@@ -474,7 +497,7 @@ $this->beginPage();
 
         <?php if ($isAdminSurface): ?>
         <div class="sw-admin-workspace">
-            <?= $this->renderFile(__DIR__ . '/_admin_navigation.php', ['menu' => $menu, 'showProjects' => $activeProject !== null && $isOwner]) ?>
+            <?= $this->renderFile(__DIR__ . '/_admin_navigation.php', $adminNavigation) ?>
             <main class="sw-admin-main" id="admin-content">
         <?php endif; ?>
         <div class="uk-container uk-margin">
@@ -551,7 +574,8 @@ $this->beginPage();
         <div class="uk-offcanvas-bar">
             <?php if ($isAdminSurface): ?>
                 <button class="uk-offcanvas-close" type="button" uk-close aria-label="Закрыть меню"></button>
-            <?php endif; ?>
+                <?= $this->renderFile(__DIR__ . '/_admin_navigation.php', $adminNavigation + ['mobile' => true]) ?>
+            <?php else: ?>
             <ul class="uk-nav uk-nav-default">
                 <?php foreach ($menu as $item): ?>
                     <li>
@@ -575,6 +599,7 @@ $this->beginPage();
                     </li>
                 <?php endforeach; ?>
             </ul>
+            <?php endif; ?>
         </div>
     </div>
 
