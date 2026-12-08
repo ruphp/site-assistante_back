@@ -23,13 +23,17 @@ CSS);
 $items = [
     ['label' => 'Сценарии', 'url' => ['/manager/onboarding'] + $projectParam],
     ['label' => 'Подсказки', 'url' => ['/manager/onboarding/hints'] + $projectParam],
-    ['label' => 'Создать сценарий', 'url' => ['/manager/onboarding/create'] + $projectParam],
-    ['label' => 'Создать подсказку', 'url' => ['/manager/onboarding/hint-create'] + $projectParam],
 ];
+$hintPage = str_contains(Yii::$app->requestedRoute ?? '', 'hint') || str_contains(Yii::$app->request->pathInfo, 'hint');
 ?>
 
-<div class="sw-instruction-nav uk-margin">
-    <?php foreach ($items as $item): ?>
-        <?= Html::a(Html::encode($item['label']), Url::to($item['url']), ['class' => 'uk-button uk-button-default uk-button-small']) ?>
+<nav class="sw-onboarding-nav uk-margin" aria-label="Разделы онбординга">
+    <ul class="uk-tab">
+    <?php foreach ($items as $index => $item): ?>
+        <?php $current = $hintPage === ($index === 1); ?>
+        <li<?= $current ? ' class="uk-active"' : '' ?>>
+            <?= Html::a(Html::encode($item['label']), Url::to($item['url']), ['aria-current' => $current ? 'page' : null]) ?>
+        </li>
     <?php endforeach; ?>
-</div>
+    </ul>
+</nav>

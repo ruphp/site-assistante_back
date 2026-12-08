@@ -32,6 +32,11 @@ $route = Yii::$app->requestedRoute ?? '';
 $controllerRoute = Yii::$app->controller?->route ?? '';
 $requestPath = trim((string)(parse_url(Yii::$app->request->url, PHP_URL_PATH) ?? ''), '/');
 $requestRoutePath = trim((string)Yii::$app->request->pathInfo, '/');
+$isAdminSurface = preg_match('~^(?:manager|admin)(?:/|$)~', $requestPath) === 1
+    || preg_match('~^(?:manager|admin)(?:/|$)~', $route) === 1;
+if ($isAdminSurface) {
+    $this->registerCssFile('/css/admin.css?v=20261208-soft-controls', ['depends' => [AppAsset::class]]);
+}
 $isAuthPage = in_array($route, ['site/login', 'site/join', 'site/send-email', 'site/auth'], true);
 $isLandingPage = in_array($route, ['site/index', 'site/index/'], true)
     || in_array($controllerRoute, ['site/index', 'site/index/'], true)
@@ -366,7 +371,7 @@ $this->beginPage();
         <?php $this->head() ?>
         <meta name="yandex-verification" content="7c5f49e6578a5ddc" />
     </head>
-    <body>
+    <body<?= $isAdminSurface ? ' class="sw-admin"' : '' ?>>
     <?php $this->beginBody() ?>
 
     <div class="uk-offcanvas-content">

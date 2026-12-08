@@ -28,7 +28,7 @@ $this->title = $onboarding->isNewRecord ? 'Создать сценарий' : '�
             <?= Html::label('Название сценария', 'nav-title', ['class' => 'uk-form-label']) ?>
             <?= Html::input('text', 'Onboarding[title]', $onboarding->title, ['id' => 'nav-title', 'class' => 'uk-input', 'required' => true]) ?>
         </div>
-        <div class="uk-grid-small uk-child-width-1-3@m" uk-grid>
+        <div class="uk-grid-small uk-child-width-1-2@m" uk-grid>
             <div>
                 <?= Html::label('Задержка запуска, мс', 'nav-timeout', ['class' => 'uk-form-label']) ?>
                 <?= Html::input('number', 'Onboarding[timeout]', (string)$onboarding->timeout, ['id' => 'nav-timeout', 'class' => 'uk-input']) ?>
@@ -36,9 +36,6 @@ $this->title = $onboarding->isNewRecord ? 'Создать сценарий' : '�
             <div>
                 <?= Html::label('Порядок', 'nav-order', ['class' => 'uk-form-label']) ?>
                 <?= Html::input('number', 'Onboarding[sort_order]', (string)$onboarding->sort_order, ['id' => 'nav-order', 'class' => 'uk-input']) ?>
-            </div>
-            <div class="uk-flex uk-flex-middle uk-margin-top">
-                <label><?= Html::checkbox('Onboarding[is_active]', (bool)$onboarding->is_active) ?> Включен</label>
             </div>
         </div>
         <div class="uk-margin">
@@ -59,9 +56,9 @@ $this->title = $onboarding->isNewRecord ? 'Создать сценарий' : '�
             <div class="uk-text-meta">Можно оставить пустым: виджет предложит пройти тур, подставив его название. Кнопки: «Начать» и «Не сейчас». Для интерактивного тура приглашение не применяется.</div>
         </div>
         <details class="uk-margin">
-            <summary>Подготовка элементов сайтом</summary>
-            <label><?= Html::checkbox('Onboarding[requires_before_step]', (bool)$onboarding->getAttribute('requires_before_step'), ['uncheck' => '0']) ?> Сайт подготавливает элементы перед шагом</label>
-            <div class="uk-text-meta">Для интеграции через API beforeStep, например раскрытия меню. Такой тур доступен только совместимой версии виджета.</div>
+            <summary>Если нужный элемент скрыт</summary>
+            <label><?= Html::checkbox('Onboarding[requires_before_step]', (bool)$onboarding->getAttribute('requires_before_step'), ['uncheck' => '0']) ?> Раскрывать меню или вкладку перед показом шага</label>
+            <div class="uk-text-meta">Например, сначала открыть мобильное меню, а затем показать подсказку внутри него. Включайте после настройки разработчиком сайта через <code>beforeStep</code>.</div>
         </details>
         <?php if ($roles !== []): ?>
             <div class="uk-margin">
@@ -70,9 +67,12 @@ $this->title = $onboarding->isNewRecord ? 'Создать сценарий' : '�
                 <div class="uk-text-meta">Если роли не выбраны, сценарий доступен всем посетителям.</div>
             </div>
         <?php endif; ?>
-        <div class="uk-margin">
+        <div class="sw-form-footer uk-margin-top">
+            <label class="sw-form-enabled" for="nav-active"><?= Html::checkbox('Onboarding[is_active]', (bool)$onboarding->is_active, ['id' => 'nav-active', 'class' => 'uk-checkbox']) ?> Сценарий включён</label>
+            <div class="sw-form-footer__actions">
             <?= Html::submitButton('Сохранить', ['class' => 'uk-button uk-button-primary']) ?>
             <?= Html::a('Отмена', ['/manager/onboarding', 'projectId' => $activeProject->id], ['class' => 'uk-button uk-button-default']) ?>
+            </div>
         </div>
     <?= Html::endForm() ?>
 
