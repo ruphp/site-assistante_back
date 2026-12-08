@@ -706,6 +706,20 @@ $.fn.extend({
 (function() {
     var header = document.getElementById('sw-header');
     if (!header) return;
+    if (document.querySelector('.sw-home__hero')) {
+        var scrollPending = false;
+        var updateHomeHeader = function() {
+            header.classList.toggle('is-sticky', window.scrollY > 40);
+            scrollPending = false;
+        };
+        window.addEventListener('scroll', function() {
+            if (scrollPending) return;
+            scrollPending = true;
+            window.requestAnimationFrame(updateHomeHeader);
+        }, { passive: true });
+        updateHomeHeader();
+        return;
+    }
     var sentinel = document.querySelector('.site-landing__hero');
     if (!sentinel) {
         header.classList.add('is-sticky');

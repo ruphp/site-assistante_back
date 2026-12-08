@@ -1,0 +1,57 @@
+/* Homepage only. Existing onboarding and hint targets remain unchanged. */
+.sw-header { background: #fff; border-bottom: 1px solid #e4e7ed; box-shadow: none; transition: background-color .4s ease, border-color .4s ease, box-shadow .4s ease; }
+.sw-header .sw-header__logo-text, .sw-header .sw-header__logo-line,
+.sw-header .sw-header__nav > a, .sw-header .sw-header__nav-button,
+.sw-header .sw-header__nav-group, .sw-header .sw-header__user { color: #242a35; transition: color .4s ease; }
+.sw-header .sw-header__mark svg path { stroke: #2b245c; transition: stroke .4s ease; }
+.sw-header__login { background: #7c3aed; color: #fff; border: 1px solid #7c3aed; border-radius: 6px; transition: background-color .4s ease, color .4s ease, border-color .4s ease; }
+.sw-header__logout { border-color: #d3d8e0; color: #242a35; border-radius: 6px; }
+.sw-header__burger span, .sw-header__burger::before, .sw-header__burger::after { background: #242a35; transition: background-color .4s ease; }
+.sw-header.is-sticky { background: #2b245c; border-bottom-color: #2b245c; box-shadow: 0 2px 12px #242a3520; }
+.sw-header.is-sticky .sw-header__logo-text, .sw-header.is-sticky .sw-header__logo-line,
+.sw-header.is-sticky .sw-header__nav > a, .sw-header.is-sticky .sw-header__nav-button,
+.sw-header.is-sticky .sw-header__nav-group, .sw-header.is-sticky .sw-header__user { color: #fff; }
+.sw-header.is-sticky .sw-header__mark svg path { stroke: #fff; }
+.sw-header.is-sticky .sw-header__login { background: #fff; border-color: #fff; color: #2b245c !important; }
+.sw-header.is-sticky .sw-header__login:hover, .sw-header.is-sticky .sw-header__login:focus { background: #f0edf8; border-color: #fff; color: #2b245c !important; }
+.sw-header .sw-header__nav-dropdown { background: #fff; border-color: #e4e7ed; }
+.sw-header .sw-header__nav-dropdown a { color: #242a35 !important; }
+.sw-header.is-sticky .sw-header__nav-dropdown { background: #2b245c; border-color: #ffffff29; }
+.sw-header.is-sticky .sw-header__nav-dropdown a { color: #fff !important; }
+.sw-header.is-sticky .sw-header__nav-dropdown a:hover { background: #ffffff14; color: #fff !important; }
+.sw-header.is-sticky .sw-header__logout { border-color: #ffffff60; color: #fff; }
+.sw-header.is-sticky .sw-header__burger span, .sw-header.is-sticky .sw-header__burger::before, .sw-header.is-sticky .sw-header__burger::after { background: #fff; }
+.sw-home { --home-ink: #242a35; --home-rule: #e4e7ed; --home-green: #27805b; }
+.sw-home__hero { background: #fff; padding-top: 40px; padding-bottom: 40px; }
+.sw-home h1 { font-size: 48px; font-weight: 600; }
+.sw-home__headline { font-size: 24px; }
+.sw-home .site-landing__lead, .sw-home .site-landing__section-lead { color: #5c6574; }
+.sw-home__free-note, .sw-home__conversation figcaption { color: #667085; }
+.sw-home .site-landing__button { border-radius: 6px; box-shadow: none; font-size: 15px; padding: 12px 20px; }
+.sw-home .site-landing__button--primary { background: #7c3aed; color: #fff; }
+.sw-home .site-landing__button--ghost { background: #fff; color: #4a3b75; border: 1px solid #d3d8e0; }
+.sw-home__chat, .sw-home__phone { border: 1px solid #d3d8e0; border-radius: 8px; box-shadow: 0 8px 24px #242a350a; }
+.sw-home__bubble { border-radius: 8px; }
+.sw-home__bubble--visitor { background: #f0edf8; color: #333c4b; }
+.sw-home__bubble--reply { background: #7c3aed; color: #fff; }
+.sw-home .site-landing__section { border-top: 1px solid #e4e7ed; }
+.sw-home .site-landing__section--tint { background: #f8f9fc; }
+.sw-home .site-landing__section h2 { font-size: 30px; font-weight: 500; }
+.sw-home #android-app { background: #f8f9fc; color: #242a35; }
+.sw-home #android-app h2 { color: #242a35; }
+.sw-home #android-app .site-landing__section-lead, .sw-home__alert-example figcaption { color: #667085; }
+.sw-home__kicker { color: #27805b; }
+.sw-home__alert-example p { border: 1px solid #e4e7ed; background: #fff; border-radius: 8px; }
+.sw-home .site-landing__price-card { border-color: #d3d8e0; border-radius: 8px; }
+.sw-home .site-landing__price-card--accent { border-top: 3px solid #7c3aed; }
+.sw-home .site-landing__list li { border-left-color: #27805b; }
+.sw-home .site-landing__cta h2 { color: #242a35; }
+@media (max-width: 640px) {
+    .sw-home__hero { padding-top: 24px; }
+    .sw-home h1 { font-size: 34px; }
+    .sw-home__headline { font-size: 21px; }
+    .sw-home .site-landing__section h2 { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sw-header, .sw-header *, .sw-header *::before, .sw-header *::after { transition: none !important; }
+}

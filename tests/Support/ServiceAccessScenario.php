@@ -21,14 +21,15 @@ final class ServiceTestIdentity implements IdentityInterface
 final class ServiceTestUser extends yii\web\User
 {
     public bool $manager = false;
+    public bool $admin = false;
     public function can($permissionName, $params = [], $allowCaching = true)
     {
-        return !$this->isGuest && $permissionName === 'manager' && $this->manager;
+        return !$this->isGuest && (($permissionName === 'manager' && $this->manager) || ($permissionName === 'admin' && $this->admin));
     }
 }
 
 $checks = 0;
-foreach (['guest', 'operator', 'other-role', 'owner'] as $role) {
+foreach (['guest', 'operator', 'other-role', 'owner', 'admin'] as $role) {
     foreach (['index', 'terms', 'details'] as $section) {
         $app = new yii\web\Application([
             'id' => 'service-access-test',
@@ -41,6 +42,7 @@ foreach (['guest', 'operator', 'other-role', 'owner'] as $role) {
             ],
         ]);
         $app->user->manager = in_array($role, ['owner', 'operator'], true);
+        $app->user->admin = $role === 'admin';
         if ($role !== 'guest') {
             $app->user->setIdentity(new ServiceTestIdentity(123, $role === 'operator' ? 456 : 123));
         }
@@ -48,7 +50,7 @@ foreach (['guest', 'operator', 'other-role', 'owner'] as $role) {
         $controller->layout = false;
         try {
             $html = $controller->runAction($section);
-            if ($role !== 'owner' || !str_contains($html, '<h1')) {
+            if (!in_array($role, ['owner', 'admin'], true) || !str_contains($html, '<h1')) {
                 throw new RuntimeException('Unexpected service access result.');
             }
             if ($app->response->headers->get('Cache-Control') !== 'private, no-store') {
@@ -58,7 +60,7 @@ foreach (['guest', 'operator', 'other-role', 'owner'] as $role) {
                 throw new RuntimeException('Missing indexing restriction.');
             }
         } catch (ForbiddenHttpException $exception) {
-            if ($role === 'owner') {
+            if (in_array($role, ['owner', 'admin'], true)) {
                 throw $exception;
             }
         }

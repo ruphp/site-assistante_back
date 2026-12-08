@@ -36,7 +36,11 @@ $controllerRoute = Yii::$app->controller?->route ?? '';
 $requestPath = trim((string)(parse_url(Yii::$app->request->url, PHP_URL_PATH) ?? ''), '/');
 $requestRoutePath = trim((string)Yii::$app->request->pathInfo, '/');
 $isAdminSurface = preg_match('~^(?:manager|admin)(?:/|$)~', $requestPath) === 1
-    || preg_match('~^(?:manager|admin)(?:/|$)~', $route) === 1;
+    || preg_match('~^(?:manager|admin)(?:/|$)~', $route) === 1
+    || (!Yii::$app->user->isGuest && (
+        preg_match('~^service(?:/(?:index|terms|details))?$~', $requestPath) === 1
+        || in_array($route, ['service/index', 'service/terms', 'service/details'], true)
+    ));
 if ($isAdminSurface) {
     $this->registerCssFile('/css/admin.css?v=20261208-sidebar-account', ['depends' => [AppAsset::class]]);
 }
@@ -183,6 +187,7 @@ if ($isLandingPage) {
     }
 
     $menuPath = match ($controllerRoute) {
+        'service/index', 'service/terms', 'service/details' => 'service',
         'manager-support/conversation' => 'manager/support/conversations',
         'manager/instructions/create', 'manager/instructions/update', 'manager/instructions/stats' => 'manager/instructions',
         'manager/onboarding/create', 'manager/onboarding/update', 'manager/onboarding/sections', 'manager/onboarding/steps' => 'manager/onboarding',
@@ -203,7 +208,9 @@ if ($isLandingPage) {
         }
     }
     unset($item);
-    if (!$isAdmin) {
+    if ($isAdmin) {
+        $accountItems = [['label' => 'Услуги и оплата', 'url' => '/service', 'current' => $menuPath === 'service']];
+    } else {
         $workspaceMenu = [
             ['label' => 'Мои проекты', 'url' => ['/manager']],
             ['label' => 'Диалоги всех проектов', 'url' => ['/manager/support/conversations']],

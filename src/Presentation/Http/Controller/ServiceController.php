@@ -17,7 +17,7 @@ final class ServiceController extends SmartiusController
                 'denyCallback' => static function (): void {
                     throw new ForbiddenHttpException('Раздел доступен только владельцу авторизованного кабинета.');
                 },
-                'rules' => [[
+                'rules' => [['allow' => true, 'roles' => ['admin']], [
                     'allow' => true,
                     'roles' => ['manager'],
                     'matchCallback' => static function (): bool {

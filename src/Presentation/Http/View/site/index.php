@@ -5,6 +5,7 @@
 use yii\helpers\Html;
 
 $this->registerCssFile('/css/home.css', ['depends' => [\app\Presentation\Yii\Asset\AppAsset::class]]);
+$this->registerCssFile('/css/home-light.css?v=20261208-sticky', ['depends' => [\app\Presentation\Yii\Asset\AppAsset::class]]);
 
 $this->title = 'Онлайн-чат для сайта с уведомлениями на Android | SiteWidget';
 $this->params['seoDescription'] = 'Бесплатный онлайн-чат для сайта. Приложение SiteWidget для Android уведомляет о новых обращениях и напоминает о диалогах без ответа.';

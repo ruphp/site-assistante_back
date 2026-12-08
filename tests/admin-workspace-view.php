@@ -30,7 +30,7 @@ Yii::$app->assetManager->bundles = array_fill_keys([
 Yii::$app->urlManager->enablePrettyUrl = true;
 Yii::$app->urlManager->showScriptName = false;
 Yii::$app->set('user', ['class' => yii\web\User::class, 'identityClass' => WorkspaceIdentity::class, 'enableSession' => false, 'accessChecker' => new class implements yii\rbac\CheckAccessInterface {
-    public function checkAccess($userId, $permissionName, $params = []) { return $userId === 77 && $permissionName === 'manager'; }
+    public function checkAccess($userId, $permissionName, $params = []) { return ($userId === 77 && $permissionName === 'manager') || ($userId === 99 && $permissionName === 'admin'); }
 }]);
 Yii::$app->user->setIdentity(new WorkspaceIdentity(77));
 $controller = new app\Presentation\Http\Controller\ManagerController('manager', Yii::$app);
@@ -42,11 +42,13 @@ $render = static function (string $route, string $content, bool $project = true)
     $view->clear();
     if (str_starts_with($route, 'manager/onboarding')) $view->registerCss(strip_tags($form['css']));
     if (str_ends_with($route, 'onboarding/create')) $view->registerJs($form['js']);
-    $controller->action = new yii\base\Action(substr($route, strlen('manager/')), $controller);
+    $renderController = str_starts_with($route, 'service/') ? new app\Presentation\Http\Controller\ServiceController('service', Yii::$app) : $controller;
+    Yii::$app->controller = $renderController;
+    $renderController->action = new yii\base\Action(substr($route, strpos($route, '/') + 1), $renderController);
     Yii::$app->request->setPathInfo($route);
     Yii::$app->request->setUrl('/' . $route . '?projectId=1');
     $view->params['activeProject'] = $project ? $activeProject : null;
-    return $view->renderFile(dirname(__DIR__) . '/src/Presentation/Http/View/layouts/smartius.php', compact('content'), $controller);
+    return $view->renderFile(dirname(__DIR__) . '/src/Presentation/Http/View/layouts/smartius.php', compact('content'), $renderController);
 };
 $fixtures = [];
 $fixtures['form'] = $render('manager/onboarding/create', $form['html']);
@@ -65,10 +67,23 @@ $surveys = $view->renderFile(dirname(__DIR__) . '/src/Presentation/Http/View/man
 ]);
 $fixtures['surveys'] = $render('manager/surveys', $surveys);
 $fixtures['projects'] = $render('manager', $view->renderFile(dirname(__DIR__) . '/src/Presentation/Http/View/manager/panel/index.php', ['projects' => $projects, 'isOwner' => true]), false);
+foreach (['index', 'terms', 'details'] as $section) {
+    $serviceContent = $view->renderFile(dirname(__DIR__) . '/src/Presentation/Http/View/service/page.php', [
+        'section' => $section,
+        'provider' => ['provider_name' => 'QA', 'tax_status' => 'QA', 'provider_inn' => '000000000000', 'email' => 'qa@example.test'],
+    ]);
+    $fixtures['service-' . $section] = $render('service/' . $section, $serviceContent, false);
+}
 Yii::$app->user->setIdentity(new WorkspaceIdentity(88));
 $view->params['projectMenuProjects'] = [$activeProject];
 $fixtures['operator'] = $render('manager/support/conversations', '<h1>Диалоги</h1>');
 $fixtures['operator-projects'] = $render('manager', '<h1>Мои проекты</h1>', false);
+Yii::$app->set('authManager', new class extends yii\rbac\PhpManager {
+    public function getAssignments($userId) { return $userId === 99 ? ['admin' => new yii\rbac\Assignment(['roleName' => 'admin', 'userId' => 99])] : []; }
+});
+Yii::$app->user->setIdentity(new WorkspaceIdentity(99));
+$fixtures['admin-service'] = $render('service/index', '<h1>Услуги и оплата</h1>', false);
+if (!str_contains($fixtures['admin-service'], 'credit-card') || !str_contains($fixtures['admin-service'], 'aria-current="page"')) throw new RuntimeException('Admin service navigation missing');
 Yii::$app->user->setIdentity(null);
 $fixtures['public'] = $render('site/index', '<h1>SiteWidget</h1>', false);
 foreach ($fixtures as $name => $html) {
