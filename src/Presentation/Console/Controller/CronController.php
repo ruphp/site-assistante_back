@@ -62,6 +62,8 @@ class CronController extends Controller
         $closedAfterReply = $this->supportConversations->closeExpiredAfterOperatorReply(max(60, $replyTimeoutMinutes * 60));
         $expiredPlans = $this->planLifecycle->expireElapsedPlans();
         $expiredSmsTasks = $this->smsDelivery->expirePendingTasks();
+        $expiredActivity = \Yii::$container->get(\app\Application\User\NewClientActivityService::class)->purgeExpired();
+        echo "Expired client activity removed: $expiredActivity\n";
 
         echo sprintf(
             "Closed support conversations: after_seen=%d, after_reply=%d; expired_plans=%d; expired_sms_tasks=%d\n",

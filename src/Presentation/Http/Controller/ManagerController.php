@@ -13,6 +13,37 @@ use yii\filters\AccessControl;
 class ManagerController extends SmartiusController
 {
     protected ?ClientProjectView $activeProject = null;
+    protected bool $clientActivityCreationSucceeded = false;
+
+    public function afterAction($action, $result)
+    {
+        $result = parent::afterAction($action, $result);
+        try {
+            $identity = Yii::$app->user->identity;
+            $route = $this->getUniqueId() . '/' . $action->id;
+            if ($identity !== null && (int)$identity->getId() === (int)$identity->getPublicKey()
+                && \app\Application\User\NewClientActivityService::accepts($route, Yii::$app->request->method, Yii::$app->response->statusCode)) {
+                $db = Yii::$app->db;
+                // Telemetry must not poison an unfinished business transaction.
+                if ($db->getTransaction() === null) {
+                    $db->transaction(function ($db) use ($identity, $route): void {
+                        if ($db->driverName === 'pgsql') {
+                            $db->createCommand("SET LOCAL statement_timeout='250ms'")->execute();
+                            $db->createCommand("SET LOCAL lock_timeout='100ms'")->execute();
+                        }
+                        Yii::$container->get(\app\Application\User\NewClientActivityService::class)->record(
+                            (int)$identity->getId(), $route,
+                            Yii::$app->request->method, Yii::$app->response->statusCode, $this->activeProject?->id,
+                            created: $this->clientActivityCreationSucceeded,
+                        );
+                    });
+                }
+            }
+        } catch (\Throwable) {
+            Yii::warning('New client activity could not be recorded.', __METHOD__);
+        }
+        return $result;
+    }
 
     public function beforeAction($action): bool
     {

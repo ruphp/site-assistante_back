@@ -75,6 +75,8 @@ $bytesText = static function (int $bytes): string {
         </div>
     </div>
 
+    <?= $this->render('_client_activity', ['activity' => $clientActivity]) ?>
+
     <h4 class="uk-margin-large-top">Проекты клиента</h4>
     <div class="uk-grid-small uk-child-width-1-2@m uk-child-width-1-1@s" uk-grid>
         <?php foreach ($report->projects as $project): ?>

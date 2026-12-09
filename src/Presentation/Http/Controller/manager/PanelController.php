@@ -120,6 +120,7 @@ class PanelController extends ManagerController
         $domain = (string)Yii::$app->request->post('domain', '');
 
         if ($this->projects->create($ownerPublicKey, $name, $domain)) {
+            $this->clientActivityCreationSucceeded = true;
             Yii::$app->session->setFlash('success', 'Проект создан');
         } else {
             Yii::$app->session->setFlash('error', 'Не удалось создать проект');

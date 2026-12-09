@@ -156,6 +156,7 @@ final class InstructionsController extends ManagerController
 
         if (Yii::$app->request->isPost) {
             $this->saveArticle($publicKey, $article, $limit);
+            $this->clientActivityCreationSucceeded = $id === null && !$article->isNewRecord;
 
             return $this->redirect($this->projectUrl('/manager/instructions', $projectId));
         }

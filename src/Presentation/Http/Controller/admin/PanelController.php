@@ -134,8 +134,10 @@ class PanelController extends AdminController
     {
         $clients = $this->usageReport->adminReports();
         $pages = new Pagination(['totalCount' => count($clients), 'pageSize' => 10]);
+        $activitySummaries = Yii::$container->get(\app\Application\User\NewClientActivityService::class)
+            ->summaries(array_map(static fn($client): int => (int)$client->ownerUserId, $clients));
 
-        return $this->render('clients', compact('clients', 'pages'));
+        return $this->render('clients', compact('clients', 'pages', 'activitySummaries'));
     }
 
     public function actionLimits(): string
@@ -239,6 +241,7 @@ class PanelController extends AdminController
             'user' => $user,
             'report' => $this->usageReport->clientReport($publicKey),
             'signupPhone' => Yii::$container->get(\app\Application\User\OwnerRegistrationService::class)->phoneStatus($id),
+            'clientActivity' => Yii::$container->get(\app\Application\User\NewClientActivityService::class)->report($id),
         ]);
     }
 

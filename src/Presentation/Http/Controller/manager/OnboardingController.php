@@ -298,6 +298,7 @@ final class OnboardingController extends ManagerController
             $onboarding->invitation_enabled = $onboarding->interaction_mode !== 'interactive' && (bool)($data['invitation_enabled'] ?? $onboarding->getAttribute('invitation_enabled') ?? false);
             $onboarding->invitation_text = trim((string)($data['invitation_text'] ?? $onboarding->getAttribute('invitation_text') ?? ''));
             if ($onboarding->save()) {
+                $this->clientActivityCreationSucceeded = $id === null;
                 if ($limit->rolesEnabled) {
                     $this->saveRoles((int)$onboarding->id, Yii::$app->request->post('role_ids', []), true);
                 }
@@ -396,6 +397,7 @@ final class OnboardingController extends ManagerController
             $hint->left_offset = (int)($data['left_offset'] ?? 0);
             $hint->top_offset = (int)($data['top_offset'] ?? 0);
             if ($hint->save()) {
+                $this->clientActivityCreationSucceeded = $id === null;
                 if ($limit->rolesEnabled) {
                     $this->saveRoles((int)$hint->id, Yii::$app->request->post('role_ids', []), false);
                 }

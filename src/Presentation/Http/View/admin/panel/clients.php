@@ -42,6 +42,16 @@ $limitText = static function (int $used, int $limit): string {
                     </div>
                     <div class="uk-text-lead uk-margin-small"><?= Html::encode($client->ownerName) ?></div>
                     <div class="uk-text-meta uk-margin-small-bottom"><?= Html::encode($client->ownerEmail) ?></div>
+                    <?php $activitySummary = $activitySummaries[$client->ownerUserId] ?? null; ?>
+                    <p class="uk-text-meta">
+                        <?php if ($activitySummary !== null): ?>
+                            Последняя активность: <?= Html::encode(Yii::$app->formatter->asDatetime((int)$activitySummary['last_at'])) ?>
+                            - <?= (int)$activitySummary['events'] ?> событий
+                        <?php else: ?>
+                            Новых событий активности пока нет
+                        <?php endif; ?>
+                        <?= Html::a('Активность', ['/admin/clients/view', 'id' => (int)$client->ownerUserId, '#' => 'client-activity-heading']) ?>
+                    </p>
                     <div class="uk-grid-small uk-child-width-1-3@s" uk-grid>
                         <div>
                             <div class="uk-text-meta">Тариф</div>
