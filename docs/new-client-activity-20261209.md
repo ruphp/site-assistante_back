@@ -12,8 +12,8 @@
 - [x] Cascade delete events with the account; bounded cleanup in the existing expired-support cron.
 - [x] Verify PostgreSQL migration up/down, grouping and FK cascade on an isolated database.
 - [x] Verify Chrome 1440/390/320 and Firefox 390 report/empty state.
-- [ ] Production migration and guarded runtime publication.
-- [ ] Final production verification.
+- [x] Production migration and guarded runtime publication.
+- [x] Final production verification.
 
 ## Meaning Of Events
 
@@ -51,11 +51,29 @@ super-admin `admin/clients` access control. Account deletion uses a database FK.
 
 ## Release
 
-Publication is pending because SSH to the shared VPS closes before the login
-banner. No schema or runtime changes were applied. The source guard first stopped
+Publication initially paused because SSH to the shared VPS closed before the login
+banner. No schema or runtime changes occurred during that pause. The source guard first stopped
 on mixed line endings; a normalized byte comparison verified all nine existing
 candidate files against HEAD before accepting the captured baseline checksums.
 
 No changes to SDK assets, tours, progress, `.env`, authentication or SMS
-configuration are included. Backups must be downloaded and SHA-verified before
-schema or runtime changes.
+configuration are included.
+
+After connectivity recovered, the guarded release applied the single migration
+(86 to 87) and exactly 12 runtime files. The new table was initially empty;
+existing client records, tour history, configuration and SDK files were not changed.
+The runtime release verified PHP syntax, original permissions, public HTTPS
+availability and protected-file checksums. No application or VPS restart was used.
+
+Final production verification used a READ ONLY transaction: the activity report
+and actual view rendered for every existing registration (one at check time),
+the client-list aggregate query executed, and all seven affected controller
+classes loaded successfully. No test business operation or activity was written.
+
+Downloaded backups verified BEFORE any schema/runtime mutation:
+
+- Runtime: `4b304c1c20e7d1af3e745083a796de5607c84079e3c6287571b38a9e3539df01`.
+- PostgreSQL: `2613faedbcaac893187995856a065c5cf63ba93183f30bd6f9711153481102c6`.
+
+Private server copies are under `/srv/backups/sitewidget/new-client-activity-20261209/`
+and `/srv/backups/sitewidget/new-client-activity-db-20261209/`. They are not committed.
