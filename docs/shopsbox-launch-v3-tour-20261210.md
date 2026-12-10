@@ -106,3 +106,36 @@ cannot retrieve 26. No positive tooltip request for a new visitor or host once
 claim was made during this check, so the owner's first offer was not consumed.
 No account or progress reset, additional migrations, SDK deployments, identity
 changes, messages, SMS or business POSTs accompanied activation.
+
+## Account-First Copy Follow-Up
+
+After host READY 07c51fb2f3b0a93af6bf99429e055c4176348939 and its paired QA,
+two text fields were updated by `tools/release/onboarding-step-copy.php` using
+`resources/onboarding/shopsbox-launch-v3-account-copy.json`:
+
+- 111: «Укажите данные владельца аккаунта и сохраните их»
+- 113: «Укажите название магазина, проверьте адрес и нажмите «Опубликовать»»
+
+Both strings intentionally have no final period, matching the host candidate.
+Step 112 is unchanged. The current plan JSON now carries these strings; the
+earlier creation plan digest above remains a historical record, not its new hash.
+
+The host reported full candidate coverage with 747 tests/4369 assertions and
+Chrome 1440/390/320 plus Firefox 390 at height 700, using the actual SDK and these
+exact candidate texts. Legal information reminder uses a native dismissible
+constructor notice linked to system pages; no fourth step was appended to 25.
+
+Before-copy catalog snapshot was downloaded and SHA-verified before the text CAS:
+`28d0be1a25483d84835fa90066b03f47f1820c13f9d4fdc3b7535132421b352d`.
+Private runtime name: `onboarding-step-copy-shopsbox-account-first-20261210-before.json`.
+External backup/receipt/live-check names begin with outputs/shopsbox-launch-v3-account-copy-.
+Full-row catalog assertions confirmed that only the two texts changed and the
+whole progress hash remained identical. Final READ ONLY verification confirmed
+all three strings and unchanged activation flags: 5=true, 6=false, 25=true, 26=true.
+
+No account/reset/claim/identity/support changes were made by the provider. A local
+source probe with actual fixture 26 also confirmed that count_viewed=2 and
+start_step=2 do not override SSR pending/done state, and even stale finished=3
+returns to step 111 when all three native states are pending. This does not erase
+the old raw viewing history; replay eligibility belongs to the host's separately
+authorized store-scoped native reset and offer claim.

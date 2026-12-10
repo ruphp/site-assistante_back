@@ -15,7 +15,7 @@
   "steps": [
     {
       "selector": "[data-help=\"overview.details\"] > a.button, [data-help=\"launch.details.target\"]",
-      "text": "Заполните обязательные поля и сохраните данные магазина.",
+      "text": "Укажите данные владельца аккаунта и сохраните их",
       "completion_selector": "[data-launch-stage=\"details\"]",
       "completion_attribute": "data-launch-state",
       "completion_value": "done"
@@ -29,7 +29,7 @@
     },
     {
       "selector": "[data-help=\"overview.publication\"] > a.button, [data-help=\"launch.publication.target\"]",
-      "text": "Проверьте адрес магазина и нажмите «Опубликовать».",
+      "text": "Укажите название магазина, проверьте адрес и нажмите «Опубликовать»",
       "completion_selector": "[data-launch-stage=\"publication\"]",
       "completion_attribute": "data-launch-state",
       "completion_value": "done"
