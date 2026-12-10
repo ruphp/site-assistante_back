@@ -1,0 +1,25 @@
+{
+  "title": "Знакомство с кабинетом",
+  "public_key": 14,
+  "url": "/owner",
+  "interaction_mode": "informational",
+  "auto_start": false,
+  "is_active": false,
+  "requires_before_step": true,
+  "invitation_enabled": true,
+  "invitation_text": "Покажем, где менять оформление магазина, управлять товарами и обновлять контакты?",
+  "steps": [
+    {
+      "selector": "[data-help=\"owner.nav.owner_store_appearance\"]",
+      "text": "Здесь можно изменить оформление магазина."
+    },
+    {
+      "selector": "[data-help=\"owner.nav.owner_products\"]",
+      "text": "Здесь добавляют свои товары и категории, скрывают демотовары и возвращают демо выбранной тематики."
+    },
+    {
+      "selector": "[data-help=\"owner.nav.owner_store_settings\"]",
+      "text": "Здесь меняют данные магазина и контактный телефон."
+    }
+  ]
+}
