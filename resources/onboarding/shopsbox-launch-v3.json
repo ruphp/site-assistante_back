@@ -1,0 +1,38 @@
+{
+  "draft_key": "shopsbox-launch-v3-20261210",
+  "public_key": 14,
+  "title": "Запуск магазина",
+  "interaction_mode": "interactive",
+  "auto_start": false,
+  "is_active": false,
+  "is_blur": false,
+  "requires_before_step": true,
+  "invitation_enabled": false,
+  "invitation_text": "",
+  "url": "/owner",
+  "include_children": true,
+  "include_query": false,
+  "steps": [
+    {
+      "selector": "[data-help=\"overview.details\"] > a.button, [data-help=\"launch.details.target\"]",
+      "text": "Заполните обязательные поля и сохраните данные магазина.",
+      "completion_selector": "[data-launch-stage=\"details\"]",
+      "completion_attribute": "data-launch-state",
+      "completion_value": "done"
+    },
+    {
+      "selector": "[data-help=\"overview.appearance\"] > a.button, [data-help=\"launch.appearance.target\"]",
+      "text": "Выберите тематику и стиль магазина, затем сохраните выбор.",
+      "completion_selector": "[data-launch-stage=\"appearance\"]",
+      "completion_attribute": "data-launch-state",
+      "completion_value": "done"
+    },
+    {
+      "selector": "[data-help=\"overview.publication\"] > a.button, [data-help=\"launch.publication.target\"]",
+      "text": "Проверьте адрес магазина и нажмите «Опубликовать».",
+      "completion_selector": "[data-launch-stage=\"publication\"]",
+      "completion_attribute": "data-launch-state",
+      "completion_value": "done"
+    }
+  ]
+}
