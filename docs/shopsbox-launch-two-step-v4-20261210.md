@@ -5,9 +5,8 @@
 - [x] Create inactive tour 27, section 35, steps 114/115.
 - [x] Assert all old catalog and progress unchanged.
 - [x] Export actual API fixture with transaction rollback and inactivity check.
-- [ ] Host two-stage workflow and versioned once-offer claim ready.
-- [ ] Paired native/SDK browser QA.
-- [ ] Coordinated activation of 27 and deactivation of 26.
+- [x] Apply latest owner decision: no launch guide, never activate 27.
+- [x] Disable 26 separately, preserving all history and menu tour 25.
 
 Plan: `resources/onboarding/shopsbox-launch-two-step-v4.json`.
 Uses existing `tools/release/inactive-onboarding-draft.php`; no SDK/runtime changes.
@@ -43,5 +42,21 @@ Its wrapper's data field is the API array. Temporary visibility and synthetic
 progress were rolled back, followed by verification that 27 remained inactive
 and no progress persisted. No real visitor, host claim, message or SMS was created.
 
-Tours 5/6/25/26 retain all previous data and flags until coordinated cutover.
-The host still needs to provide passing candidate QA and actual production READY.
+## Cancelled Launch Guide
+
+Before any activation, the owner explicitly changed the decision: no launch guide
+is needed for the two native stages. Tour 27 therefore remains an inactive draft,
+not deleted or enabled. The native host workflow can continue independently.
+No additional guide activation or guide QA is pending on the provider side.
+
+The provider disabled only 26.is_active, with downloaded verified backup and a
+full-row CAS. Tours 5, 6 and 25 and all history were preserved. Final actual
+READ ONLY check confirmed flags 5=true, 6=false, 25=true, 26=false, 27=false,
+and capable tooltip calls for 6/26/27 all return an empty array.
+
+Retirement backup SHA256:
+`abf5191782a81b502f9b53e141e3892386053e41824a20460ccbc639caffaa16`.
+Private server runtime file:
+`onboarding-activation-shopsbox-launch-v3-20261210-disable-before.json`.
+External backup/receipt: outputs/shopsbox-launch-v3-disable-*-20261210.json.
+No user, visitor, identity, progress or support reset accompanied this retirement.

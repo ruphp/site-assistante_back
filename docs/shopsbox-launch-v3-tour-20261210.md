@@ -139,3 +139,18 @@ start_step=2 do not override SSR pending/done state, and even stale finished=3
 returns to step 111 when all three native states are pending. This does not erase
 the old raw viewing history; replay eligibility belongs to the host's separately
 authorized store-scoped native reset and offer claim.
+
+## Retirement By Owner Request
+
+The latest owner decision removed the launch guide entirely while the native
+workflow is being reduced to two stages. The provider disabled only 26.is_active
+using `activate-onboarding-draft.php` with DESIRED_ACTIVE=0. The helper uses a
+separate disable backup name and validates the expected current state before CAS.
+
+Backup was downloaded and SHA-verified before mutation:
+`abf5191782a81b502f9b53e141e3892386053e41824a20460ccbc639caffaa16`.
+All other project tour fields and the whole progress hash remained unchanged.
+New two-step draft 27 was already created, but remains inactive and is not deleted.
+Final actual READ ONLY verification confirmed 5=true, 6=false, 25=true, 26=false,
+27=false, with 6/26/27 hidden even to fully capable tooltip calls. Menu tour 25,
+identity, support bootstrap and every user's history were not changed.
